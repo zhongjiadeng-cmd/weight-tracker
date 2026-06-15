@@ -1,0 +1,4560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="format-detection" content="telephone=no">
+    <title>体重记录 · iPhone版</title>
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%234a6cf7'/%3E%3Cpath d='M30 40 L70 40 M30 50 L70 50 M30 60 L70 60' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" type="image/svg+xml">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .form-section {
+            padding: 15px;
+            background: #f8f9fa;
+        }
+
+        #weightForm {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #555;
+            font-size: 13px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid #e1e5e9;
+            border-radius: 4px;
+            font-size: 15px;
+            background: white;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: #4a6cf7;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background: #3a5bdb;
+        }
+
+        .btn:active {
+            background: #2a4bcb;
+        }
+
+        .chart-section {
+            padding: 25px 20px;
+            background: white;
+            position: relative;
+        }
+
+        #weightChart {
+            width: 100%;
+            max-width: 100%;
+            height: 350px;
+            margin: 0 auto;
+            cursor: crosshair;
+            border-radius: 4px;
+        }
+
+        .table-section {
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .table-section h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 4px;
+            overflow: hidden;
+            table-layout: fixed;
+        }
+
+        th, td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+            white-space: nowrap;
+            vertical-align: middle;
+            font-size: 14px;
+        }
+        
+        th {
+            background: #4a6cf7;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        tr:last-child td {
+            border-bottom: none;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .zoom-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 8px;
+            background: white;
+            padding: 8px;
+            border-radius: 4px;
+        }
+
+        .zoom-btn {
+            width: 32px;
+            height: 32px;
+            border: 1px solid #e1e5e9;
+            background: white;
+            color: #4a6cf7;
+            border-radius: 50%;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .zoom-btn:hover {
+            background: #4a6cf7;
+            color: white;
+            transform: scale(1.05);
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(74, 108, 247, 0.3);
+        }
+
+        .zoom-btn:active {
+            transform: scale(0.95);
+            background: #3a5bdb;
+        }
+        
+        /* 预测按钮和5日均线按钮通用样式 - 优化设计 */
+        #togglePrediction, #toggleMA5 {
+            width: auto;
+            padding: 6px 12px;
+            border: none;
+            background: linear-gradient(135deg, #b0b0b0 0%, #909090 100%); /* 关闭时为灰色 */
+            color: white;
+            border-radius: 18px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 8px;
+            box-shadow: 0 2px 8px rgba(176, 176, 176, 0.3);
+            white-space: nowrap;
+        }
+        
+        #togglePrediction:hover, #toggleMA5:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(176, 176, 176, 0.4);
+        }
+        
+        #togglePrediction:active, #toggleMA5:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(176, 176, 176, 0.3);
+        }
+        
+        /* 激活状态样式 - 开启时为亮色 */
+        #togglePrediction.active {
+            background: linear-gradient(135deg, #4ecdc4 0%, #45b7aa 100%);
+            box-shadow: 0 2px 8px rgba(78, 205, 196, 0.3);
+        }
+        
+        #togglePrediction.active:hover {
+            box-shadow: 0 4px 15px rgba(78, 205, 196, 0.4);
+        }
+        
+        #togglePrediction.active:active {
+            box-shadow: 0 2px 6px rgba(78, 205, 196, 0.3);
+        }
+        
+        /* 5日均线按钮激活状态 - 不同颜色区分 */
+        #toggleMA5.active {
+            background: linear-gradient(135deg, #ff9f43 0%, #ff6b6b 100%);
+            box-shadow: 0 2px 8px rgba(255, 159, 67, 0.3);
+        }
+        
+        #toggleMA5.active:hover {
+            box-shadow: 0 4px 15px rgba(255, 159, 67, 0.4);
+        }
+        
+        #toggleMA5.active:active {
+            box-shadow: 0 2px 6px rgba(255, 159, 67, 0.3);
+        }
+
+        .tooltip {
+            position: fixed;
+            background: rgba(74, 108, 247, 0.95);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(74, 108, 247, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .tooltip.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(-5px);
+        }
+
+        /* 添加tooltip箭头 */
+        .tooltip::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -8px;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+            border-right: 8px solid rgba(74, 108, 247, 0.95);
+        }
+        
+        /* 当tooltip在右侧时，箭头显示在右侧 */
+        .tooltip.right::before {
+            left: auto;
+            right: -8px;
+            border-right: none;
+            border-left: 8px solid rgba(74, 108, 247, 0.95);
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                border-radius: 12px;
+            }
+            
+            .form-section,
+            .chart-section,
+            .table-section {
+                padding: 20px;
+            }
+            
+            #weightForm {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .zoom-controls {
+                top: 30px;
+                right: 30px;
+            }
+        }
+
+
+        /* === UI polish by ChatGPT: modern health dashboard look === */
+        :root {
+            --bg-a: #eef7ff;
+            --bg-b: #f7fff7;
+            --card: rgba(255, 255, 255, 0.86);
+            --text: #172033;
+            --muted: #697386;
+            --line: rgba(109, 122, 155, 0.16);
+            --primary: #4f7cff;
+            --primary-2: #7c5cff;
+            --mint: #31c7b5;
+            --orange: #ff9f43;
+            --radius-xl: 28px;
+            --radius-lg: 20px;
+            --shadow-soft: 0 22px 70px rgba(31, 51, 91, 0.13);
+            --shadow-card: 0 14px 35px rgba(31, 51, 91, 0.10);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at 8% 8%, rgba(79, 124, 255, 0.18), transparent 28%),
+                radial-gradient(circle at 88% 12%, rgba(49, 199, 181, 0.16), transparent 24%),
+                linear-gradient(135deg, var(--bg-a) 0%, #f8fbff 45%, var(--bg-b) 100%) !important;
+            padding: 28px !important;
+        }
+
+        .container {
+            max-width: 1220px !important;
+            border-radius: var(--radius-xl) !important;
+            background: rgba(255, 255, 255, 0.72) !important;
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            box-shadow: var(--shadow-soft);
+            backdrop-filter: blur(18px);
+        }
+
+        .app-hero {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 22px;
+            padding: 34px 36px 18px;
+            background:
+                linear-gradient(135deg, rgba(255,255,255,0.92), rgba(255,255,255,0.58)),
+                radial-gradient(circle at 78% 20%, rgba(79, 124, 255, 0.18), transparent 34%);
+        }
+
+        .eyebrow {
+            margin: 0 0 8px;
+            color: var(--primary);
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+
+        .app-hero h1 {
+            margin: 0;
+            font-size: clamp(28px, 4vw, 44px);
+            line-height: 1.08;
+            letter-spacing: -0.04em;
+        }
+
+        .hero-subtitle {
+            margin: 12px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        .hero-badge {
+            padding: 12px 18px;
+            border: 1px solid rgba(79, 124, 255, 0.18);
+            border-radius: 999px;
+            color: #3150a8;
+            background: rgba(255,255,255,0.72);
+            box-shadow: 0 12px 28px rgba(79, 124, 255, 0.12);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .chart-section, .form-section, .table-section {
+            background: transparent !important;
+        }
+
+        .chart-section {
+            padding: 26px 32px 18px !important;
+        }
+
+        #weightChart {
+            height: 420px !important;
+            border-radius: 24px !important;
+            background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.86));
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-card);
+        }
+
+        .zoom-controls {
+            top: 44px !important;
+            right: 54px !important;
+            padding: 8px !important;
+            border-radius: 999px !important;
+            background: rgba(255,255,255,0.78) !important;
+            border: 1px solid rgba(255,255,255,0.9);
+            box-shadow: 0 12px 28px rgba(31, 51, 91, 0.12);
+            backdrop-filter: blur(12px);
+        }
+
+        #togglePrediction, #toggleMA5 {
+            padding: 9px 16px !important;
+            border-radius: 999px !important;
+            margin-left: 0 !important;
+            background: #d8deea !important;
+            color: #4b5568 !important;
+            box-shadow: none !important;
+        }
+
+        #togglePrediction.active {
+            background: linear-gradient(135deg, var(--mint), #25a99b) !important;
+            color: white !important;
+            box-shadow: 0 10px 24px rgba(49, 199, 181, 0.28) !important;
+        }
+
+        #toggleMA5.active {
+            background: linear-gradient(135deg, var(--orange), #ff6b6b) !important;
+            color: white !important;
+            box-shadow: 0 10px 24px rgba(255, 159, 67, 0.28) !important;
+        }
+
+        #aiRecommendation {
+            margin-top: 22px !important;
+            padding: 20px 22px !important;
+            border-radius: 22px !important;
+            border-left: none !important;
+            border: 1px solid rgba(79, 124, 255, 0.15) !important;
+            background: linear-gradient(135deg, rgba(79, 124, 255, 0.09), rgba(49, 199, 181, 0.08)) !important;
+            box-shadow: 0 14px 32px rgba(31, 51, 91, 0.08);
+        }
+
+        #aiRecommendationText {
+            color: #40506b !important;
+            font-size: 15px !important;
+        }
+
+        .form-section {
+            padding: 18px 32px 26px !important;
+        }
+
+        .form-section > div,
+        #weightForm,
+        .form-section > div > div:last-child {
+            align-items: stretch !important;
+        }
+
+        #weightForm,
+        .form-section > div > div:last-child {
+            border-radius: 24px !important;
+            border: 1px solid var(--line);
+            background: rgba(255,255,255,0.78) !important;
+            box-shadow: var(--shadow-card) !important;
+            backdrop-filter: blur(14px);
+        }
+
+        .form-group label {
+            color: #526071 !important;
+            font-size: 13px !important;
+            letter-spacing: 0.02em;
+        }
+
+        .form-group input,
+        #chatSearchInput,
+        #aiChatInput,
+        #userNameInput,
+        #apiKeyInput,
+        #modelInput,
+        #apiUrlInput {
+            border-radius: 16px !important;
+            border: 1px solid rgba(109, 122, 155, 0.22) !important;
+            background: rgba(255,255,255,0.86) !important;
+            transition: box-shadow 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+        }
+
+        .form-group input:focus,
+        #chatSearchInput:focus,
+        #aiChatInput:focus,
+        #userNameInput:focus,
+        #apiKeyInput:focus,
+        #modelInput:focus,
+        #apiUrlInput:focus {
+            border-color: rgba(79, 124, 255, 0.65) !important;
+            box-shadow: 0 0 0 5px rgba(79, 124, 255, 0.11);
+        }
+
+        .btn, button, label.btn {
+            border-radius: 16px !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease !important;
+        }
+
+        .btn:hover, button:hover, label.btn:hover {
+            transform: translateY(-2px);
+            filter: saturate(1.06);
+        }
+
+        #weightForm .btn,
+        #confirmExport,
+        #closePointDialog,
+        #closeAiSettings {
+            background: linear-gradient(135deg, var(--primary), var(--primary-2)) !important;
+            box-shadow: 0 12px 26px rgba(79, 124, 255, 0.26) !important;
+        }
+
+        .table-section {
+            padding: 6px 32px 36px !important;
+        }
+
+        .table-section h3 {
+            margin: 0 0 14px !important;
+            font-size: 20px !important;
+            letter-spacing: -0.02em;
+        }
+
+        table {
+            border-collapse: separate !important;
+            border-spacing: 0 10px !important;
+            background: transparent !important;
+        }
+
+        th {
+            background: linear-gradient(135deg, var(--primary), var(--primary-2)) !important;
+            color: white !important;
+            border-bottom: none !important;
+        }
+
+        th:first-child { border-radius: 16px 0 0 16px; }
+        th:last-child { border-radius: 0 16px 16px 0; }
+
+        td {
+            background: rgba(255,255,255,0.80);
+            border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line) !important;
+        }
+
+        td:first-child {
+            border-left: 1px solid var(--line);
+            border-radius: 16px 0 0 16px;
+        }
+
+        td:last-child {
+            border-right: 1px solid var(--line);
+            border-radius: 0 16px 16px 0;
+        }
+
+        tr:hover td {
+            background: rgba(245, 249, 255, 0.96) !important;
+        }
+
+        .tooltip {
+            border-radius: 16px !important;
+            background: rgba(29, 42, 68, 0.88) !important;
+            box-shadow: 0 18px 38px rgba(31, 51, 91, 0.22) !important;
+        }
+
+        #nameDialog > div,
+        #pointDetailDialog > div,
+        #aiSettingsDialog > div,
+        #aiChatDialog {
+            border-radius: 26px !important;
+            border: 1px solid rgba(255,255,255,0.75);
+            box-shadow: 0 30px 80px rgba(15, 23, 42, 0.22) !important;
+            overflow: hidden;
+        }
+
+        #toggleAiChat {
+            width: 64px !important;
+            height: 64px !important;
+            background: linear-gradient(135deg, var(--primary), var(--primary-2)) !important;
+            box-shadow: 0 18px 38px rgba(79, 124, 255, 0.32) !important;
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 12px !important; }
+            .container { border-radius: 22px !important; }
+            .app-hero { flex-direction: column; align-items: flex-start; padding: 26px 22px 10px; }
+            .hero-badge { white-space: normal; }
+            .chart-section, .form-section, .table-section { padding-left: 16px !important; padding-right: 16px !important; }
+            #weightChart { height: 360px !important; }
+            .zoom-controls { position: static !important; margin: 0 0 12px auto; width: max-content; }
+            .form-section > div { gap: 14px !important; }
+            .form-section > div > div:last-child { width: 100%; flex-wrap: wrap; }
+            .form-section > div > div:last-child .btn { flex: 1; min-width: 120px; }
+            #aiChatDialog { right: 10px !important; bottom: 86px !important; width: calc(100vw - 20px) !important; height: 78vh !important; }
+            #chatHistoryPanel { display: none !important; }
+            th, td { font-size: 12px !important; padding: 10px 8px !important; }
+        }
+
+
+        /* === iPhone-first responsive layer === */
+        @supports (padding: max(0px)) {
+            body {
+                padding-left: max(10px, env(safe-area-inset-left)) !important;
+                padding-right: max(10px, env(safe-area-inset-right)) !important;
+                padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            :root {
+                --radius-xl: 24px;
+                --radius-lg: 18px;
+                --shadow-soft: 0 16px 46px rgba(31, 51, 91, 0.12);
+                --shadow-card: 0 10px 24px rgba(31, 51, 91, 0.10);
+            }
+
+            html, body {
+                width: 100%;
+                overflow-x: hidden;
+                -webkit-text-size-adjust: 100%;
+            }
+
+            body {
+                padding-top: 10px !important;
+                background:
+                    radial-gradient(circle at 4% 3%, rgba(79, 124, 255, 0.18), transparent 30%),
+                    linear-gradient(180deg, #eef7ff 0%, #fbfffb 100%) !important;
+            }
+
+            .container {
+                width: 100% !important;
+                max-width: 100% !important;
+                border-radius: 24px !important;
+                overflow: hidden !important;
+            }
+
+            .app-hero {
+                padding: 22px 18px 8px !important;
+                gap: 12px !important;
+            }
+
+            .eyebrow {
+                font-size: 11px !important;
+                letter-spacing: 0.14em !important;
+                margin-bottom: 6px !important;
+            }
+
+            .app-hero h1 {
+                font-size: 28px !important;
+                letter-spacing: -0.03em !important;
+            }
+
+            .hero-subtitle {
+                font-size: 13px !important;
+                line-height: 1.55 !important;
+                margin-top: 8px !important;
+            }
+
+            .hero-badge {
+                font-size: 12px !important;
+                padding: 9px 12px !important;
+            }
+
+            .chart-section {
+                padding: 14px 12px 12px !important;
+            }
+
+            .zoom-controls {
+                width: 100% !important;
+                display: grid !important;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px !important;
+                margin: 0 0 10px 0 !important;
+                padding: 6px !important;
+                border-radius: 18px !important;
+            }
+
+            #togglePrediction,
+            #toggleMA5 {
+                min-height: 38px !important;
+                padding: 8px 10px !important;
+                font-size: 13px !important;
+            }
+
+            #weightChart {
+                height: 320px !important;
+                border-radius: 20px !important;
+                touch-action: manipulation;
+            }
+
+            #aiRecommendation {
+                margin-top: 12px !important;
+                padding: 15px 16px !important;
+                border-radius: 18px !important;
+            }
+
+            #aiRecommendationText {
+                font-size: 13px !important;
+                line-height: 1.65 !important;
+            }
+
+            .form-section {
+                padding: 12px !important;
+            }
+
+            .form-section > div {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 12px !important;
+            }
+
+            #weightForm {
+                width: 100% !important;
+                min-width: 0 !important;
+                display: grid !important;
+                grid-template-columns: 1fr !important;
+                gap: 12px !important;
+                padding: 15px !important;
+                border-radius: 20px !important;
+            }
+
+            .form-group {
+                min-width: 0 !important;
+                width: 100% !important;
+            }
+
+            .form-group input {
+                min-height: 48px !important;
+                font-size: 16px !important;
+                padding: 12px 14px !important;
+            }
+
+            #weightForm .btn {
+                width: 100% !important;
+                min-height: 48px !important;
+                font-size: 15px !important;
+            }
+
+            .form-section > div > div:last-child {
+                width: 100% !important;
+                display: grid !important;
+                grid-template-columns: 1fr !important;
+                gap: 10px !important;
+                padding: 14px !important;
+                border-radius: 20px !important;
+            }
+
+            .form-section > div > div:last-child .btn,
+            .form-section > div > div:last-child label.btn {
+                width: 100% !important;
+                min-height: 46px !important;
+                padding: 12px 14px !important;
+                font-size: 14px !important;
+            }
+
+            .table-section {
+                padding: 10px 12px 24px !important;
+                overflow-x: visible !important;
+            }
+
+            .table-section h3 {
+                font-size: 18px !important;
+                margin-left: 2px !important;
+            }
+
+            #weightTable {
+                width: 100% !important;
+                table-layout: fixed !important;
+                border-spacing: 0 8px !important;
+            }
+
+            #weightTable th:nth-child(1), #weightTable td:nth-child(1) { width: 43% !important; }
+            #weightTable th:nth-child(2), #weightTable td:nth-child(2) { width: 34% !important; }
+            #weightTable th:nth-child(3), #weightTable td:nth-child(3) { width: 23% !important; }
+
+            #weightTable th,
+            #weightTable td {
+                font-size: 12px !important;
+                padding: 10px 7px !important;
+                white-space: nowrap !important;
+            }
+
+            #weightTable td button {
+                width: 100% !important;
+                min-width: 0 !important;
+                padding: 7px 0 !important;
+                font-size: 11px !important;
+                border-radius: 10px !important;
+            }
+
+            #toggleAiChat {
+                width: 56px !important;
+                height: 56px !important;
+                right: max(14px, env(safe-area-inset-right)) !important;
+                bottom: max(16px, env(safe-area-inset-bottom)) !important;
+                font-size: 22px !important;
+            }
+
+            #aiChatDialog {
+                position: fixed !important;
+                inset: auto 8px max(80px, calc(env(safe-area-inset-bottom) + 72px)) 8px !important;
+                width: auto !important;
+                max-width: none !important;
+                height: min(74vh, 620px) !important;
+                max-height: none !important;
+                border-radius: 24px !important;
+                flex-direction: column !important;
+            }
+
+            #currentChatPanel {
+                min-width: 0 !important;
+            }
+
+            #chatMessages {
+                padding: 14px !important;
+                gap: 12px !important;
+            }
+
+            #chatMessages > div > div:last-child {
+                max-width: calc(100vw - 112px) !important;
+                font-size: 14px !important;
+            }
+
+            #aiChatForm {
+                gap: 8px !important;
+            }
+
+            #aiChatInput {
+                min-height: 46px !important;
+                font-size: 16px !important;
+                padding: 12px 14px !important;
+            }
+
+            #aiChatForm button[type="submit"] {
+                width: 46px !important;
+                height: 46px !important;
+                min-width: 46px !important;
+                font-size: 20px !important;
+            }
+
+            #nameDialog > div,
+            #pointDetailDialog > div,
+            #aiSettingsDialog > div {
+                width: calc(100vw - 24px) !important;
+                max-width: none !important;
+                padding: 20px !important;
+                border-radius: 22px !important;
+            }
+
+            #aiSettingsDialog {
+                align-items: flex-start !important;
+                padding: max(12px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom)) !important;
+            }
+        }
+
+        @media (max-width: 390px) {
+            .app-hero h1 { font-size: 26px !important; }
+            #weightChart { height: 300px !important; }
+            #weightTable th, #weightTable td { font-size: 11px !important; padding-left: 5px !important; padding-right: 5px !important; }
+        }
+
+    </style>
+</head>
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <div class="container">
+        <header class="app-hero">
+            <div>
+                <p class="eyebrow">Weight Tracker</p>
+                <h1>体重记录</h1>
+                <p class="hero-subtitle">专为 iPhone 竖屏优化，记录、趋势和建议一屏掌握。</p>
+            </div>
+            <div class="hero-badge">iPhone 优化版</div>
+        </header>
+
+        <div class="chart-section">
+            <div class="zoom-controls">
+                <button id="togglePrediction">预测</button>
+                <button id="toggleMA5">5日均线</button>
+            </div>
+            <canvas id="weightChart"></canvas>
+            <div class="tooltip" id="chartTooltip"></div>
+            
+            <!-- AI建议显示区域 -->
+            <div id="aiRecommendation" style="
+                margin-top: 20px;
+                padding: 20px;
+                background: #f5f7fa;
+                border-radius: 4px;
+                border-left: 4px solid #4a6cf7;
+            ">
+                <p id="aiRecommendationText" style="
+                    margin: 0;
+                    color: #666;
+                    line-height: 1.6;
+                    font-size: 14px;
+                ">添加体重记录后，AI助手将为您提供个性化建议...</p>
+            </div>
+        </div>
+        
+        <!-- 自定义对话框容器 -->
+        <div id="nameDialog" style="
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        ">
+            <div style="
+                background: white;
+                padding: 30px;
+                border-radius: 4px;
+                width: 90%;
+                max-width: 400px;
+            ">
+                <h3 style="margin: 0 0 20px 0; color: #333;">导出PDF设置</h3>
+                <div style="margin-bottom: 20px;">
+                    <label for="userNameInput" style="
+                        display: block;
+                        margin-bottom: 8px;
+                        font-weight: 600;
+                        color: #555;
+                        font-size: 14px;
+                    ">您的名字</label>
+                    <input type="text" id="userNameInput" style="
+                        width: 100%;
+                        padding: 12px 16px;
+                        border: 2px solid #e1e5e9;
+                        border-radius: 4px;
+                        font-size: 16px;
+                    ">
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button id="cancelExport" class="btn" style="
+                        background: #e1e5e9;
+                        color: #333;
+                        box-shadow: none;
+                    ">取消</button>
+                    <button id="confirmExport" class="btn">确认导出</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 数据点详情对话框 -->
+        <div id="pointDetailDialog" style="
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        ">
+            <div style="
+                background: white;
+                padding: 30px;
+                border-radius: 4px;
+                width: 90%;
+                max-width: 400px;
+            ">
+                <h3 id="pointDialogTitle" style="margin: 0 0 20px 0; color: #333;"></h3>
+                <div style="margin-bottom: 25px;">
+                    <div style="margin-bottom: 12px;">
+                        <span style="font-weight: 600; color: #555; font-size: 14px;">日期: </span>
+                        <span id="pointDialogDate" style="color: #333; font-size: 16px;"></span>
+                    </div>
+                    <div>
+                        <span style="font-weight: 600; color: #555; font-size: 14px;">体重: </span>
+                        <span id="pointDialogWeight" style="color: #333; font-size: 16px;"></span>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button id="closePointDialog" class="btn" style="
+                        background: #4a6cf7;
+                        color: white;
+                    ">确定</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI对话对话框 -->
+        <div id="aiChatDialog" style="
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            right: 90px;
+            background: white;
+            border-radius: 4px;
+            width: 80%;
+            max-width: 900px;
+            height: 95vh;
+            max-height: 950px;
+            z-index: 1000;
+            flex-direction: row;
+            overflow: hidden;
+        ">
+            <!-- 左侧历史聊天面板 -->
+            <div id="chatHistoryPanel" style="
+                width: 250px;
+                background: white;
+                border-right: 1px solid #e1e5e9;
+                display: flex;
+                flex-direction: column;
+            ">
+                <!-- 历史聊天头部 -->
+                <div style="
+                    padding: 16px 20px;
+                    border-bottom: 1px solid #e1e5e9;
+                    background: white;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                ">
+                    <h3 style="margin: 0; font-size: 16px; font-weight: 600; color: #333;">历史记录</h3>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <button id="aiFullscreenBtn" style="
+                            background: #f8f9fa;
+                            color: #888888;
+                            border: none;
+                            padding: 0;
+                            border-radius: 50%;
+                            width: 36px;
+                            height: 36px;
+                            font-size: 16px;
+                            font-weight: 600;
+                            cursor: pointer;
+                            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        ">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                            </svg>
+                        </button>
+                        <button id="aiSettingsBtn" style="
+                            background: #f8f9fa;
+                            color: #888888;
+                            border: none;
+                            padding: 0;
+                            border-radius: 50%;
+                            width: 36px;
+                            height: 36px;
+                            font-size: 16px;
+                            font-weight: 600;
+                            cursor: pointer;
+                            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        ">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                            </svg>
+                        </button>
+                        <button id="newChatBtn" style="
+                            background: #f8f9fa;
+                            color: #888888;
+                            border: none;
+                            padding: 0;
+                            border-radius: 50%;
+                            width: 36px;
+                            height: 36px;
+                            font-size: 16px;
+                            font-weight: 600;
+                            cursor: pointer;
+                            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        ">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                <line x1="12" y1="8" x2="12" y2="16"></line>
+                                <line x1="8" y1="12" x2="16" y2="12"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 搜索框 -->
+                <div style="padding: 12px 20px;">
+                    <div style="position: relative;">
+                        <input type="text" id="chatSearchInput" placeholder="搜索聊天记录..." style="
+                            width: 100%;
+                            padding: 10px 12px 10px 32px;
+                            border: 1px solid #e1e5e9;
+                            border-radius: 4px;
+                            font-size: 14px;
+                            background: white;
+                            outline: none;
+                        ">
+                        <span style="
+                            position: absolute;
+                            left: 12px;
+                            top: 50%;
+                            transform: translateY(-50%);
+                            color: #999;
+                            font-size: 14px;
+                        ">🔍</span>
+                    </div>
+                </div>
+                
+                <!-- 历史聊天列表 -->
+                <div id="chatHistoryList" style="
+                    flex: 1;
+                    overflow-y: auto;
+                    padding: 0 20px 20px 20px;
+                ">
+                    <!-- 历史聊天记录将通过JavaScript动态生成 -->
+                </div>
+            </div>
+            
+            <!-- 右侧当前聊天内容 -->
+            <div id="currentChatPanel" style="
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            ">
+            
+            <!-- AI设置对话框 -->
+            <div id="aiSettingsDialog" style="
+                display: flex;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 1001;
+                justify-content: center;
+                align-items: flex-start;
+                overflow-y: auto;
+                padding: 15px;
+            ">
+                <div style="
+                    background: white;
+                    padding: 15px;
+                    border-radius: 14px;
+                    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+                    width: 90%;
+                    max-width: 600px;
+                    margin: 15px 0;
+                    max-height: 85vh;
+                    overflow-y: auto;
+                ">
+                    <h3 style="margin: 0 0 12px 0; color: #333; font-size: 17px; font-weight: 600;">AI 设置</h3>
+                    
+                    <!-- API Key 设置 -->
+                    <div style="margin-bottom: 18px;">
+                        <div style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-bottom: 6px;
+                        ">
+                            <label style="
+                                font-weight: 600;
+                                color: #555;
+                                font-size: 13px;
+                            ">API Key</label>
+                            <button id="copyApiKey" style="
+                                background: #4a6cf7;
+                                color: white;
+                                border: none;
+                                padding: 5px 10px;
+                                border-radius: 5px;
+                                font-size: 11px;
+                                cursor: pointer;
+                                transition: all 0.3s ease;
+                            ">复制</button>
+                        </div>
+                        <input type="text" id="apiKeyInput" value="" placeholder="请输入 OpenRouter API Key" style="
+                            width: 100%;
+                            padding: 10px 14px;
+                            border: 2px solid #e1e5e9;
+                            border-radius: 8px;
+                            font-size: 12px;
+                            background: white;
+                            font-family: 'Courier New', monospace;
+                            word-break: break-all;
+                        ">
+                    </div>
+                    
+                    <!-- 模型设置 -->
+                    <div style="margin-bottom: 18px;">
+                        <label style="
+                            display: block;
+                            margin-bottom: 8px;
+                            font-weight: 600;
+                            color: #555;
+                            font-size: 14px;
+                        ">AI 模型</label>
+                        <input type="text" id="modelInput" value="deepseek/deepseek-chat-v3-0324" style="
+                            width: 100%;
+                            padding: 12px 16px;
+                            border: 2px solid #e1e5e9;
+                            border-radius: 10px;
+                            font-size: 14px;
+                            background: white;
+                            font-family: 'Courier New', monospace;
+                        ">
+                    </div>
+                    
+                    <!-- API URL 设置 -->
+                    <div style="margin-bottom: 18px;">
+                        <label style="
+                            display: block;
+                            margin-bottom: 8px;
+                            font-weight: 600;
+                            color: #555;
+                            font-size: 14px;
+                        ">API URL</label>
+                        <input type="text" id="apiUrlInput" value="https://openrouter.ai/api/v1/chat/completions" style="
+                            width: 100%;
+                            padding: 12px 16px;
+                            border: 2px solid #e1e5e9;
+                            border-radius: 10px;
+                            font-size: 14px;
+                            background: white;
+                            font-family: 'Courier New', monospace;
+                            word-break: break-all;
+                        ">
+                    </div>
+                    
+                    <!-- 高级参数设置 -->
+                    <div style="margin-bottom: 18px;">
+                        <h4 style="margin: 0 0 12px 0; color: #333; font-size: 15px; font-weight: 600;">高级参数</h4>
+                        
+                        <!-- Temperature 设置 -->
+                        <div style="margin-bottom: 12px;">
+                            <div style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                margin-bottom: 8px;
+                            ">
+                                <label style="
+                                    font-weight: 600;
+                                    color: #555;
+                                    font-size: 14px;
+                                ">Temperature</label>
+                                <span id="temperatureValue" style="
+                                    font-size: 12px;
+                                    color: #999;
+                                ">0.7</span>
+                            </div>
+                            <input type="range" id="temperatureInput" min="0" max="2" step="0.1" value="0.7" style="
+                                width: 100%;
+                                margin: 0;
+                                accent-color: #4a6cf7;
+                            ">
+                            <p style="
+                                margin: 5px 0 0 0;
+                                font-size: 12px;
+                                color: #999;
+                            ">控制生成文本的随机性，值越高越随机，值越低越确定</p>
+                        </div>
+                        
+                        <!-- Top-p 设置 -->
+                        <div style="margin-bottom: 12px;">
+                            <div style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                margin-bottom: 8px;
+                            ">
+                                <label style="
+                                    font-weight: 600;
+                                    color: #555;
+                                    font-size: 14px;
+                                ">Top-p</label>
+                                <span id="topPValue" style="
+                                    font-size: 12px;
+                                    color: #999;
+                                ">1.0</span>
+                            </div>
+                            <input type="range" id="topPInput" min="0" max="1" step="0.05" value="1.0" style="
+                                width: 100%;
+                                margin: 0;
+                                accent-color: #4a6cf7;
+                            ">
+                            <p style="
+                                margin: 5px 0 0 0;
+                                font-size: 12px;
+                                color: #999;
+                            ">控制生成文本的多样性，值越高越多样，值越低越集中</p>
+                        </div>
+                        
+                        <!-- Top-k 设置 -->
+                        <div style="margin-bottom: 12px;">
+                            <div style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                margin-bottom: 8px;
+                            ">
+                                <label style="
+                                    font-weight: 600;
+                                    color: #555;
+                                    font-size: 14px;
+                                ">Top-k</label>
+                                <span id="topKValue" style="
+                                    font-size: 12px;
+                                    color: #999;
+                                ">50</span>
+                            </div>
+                            <input type="range" id="topKInput" min="1" max="100" step="1" value="50" style="
+                                width: 100%;
+                                margin: 0;
+                                accent-color: #4a6cf7;
+                            ">
+                            <p style="
+                                margin: 5px 0 0 0;
+                                font-size: 12px;
+                                color: #999;
+                            ">控制生成时考虑的候选词数量，值越高考虑的候选词越多</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 保存和关闭按钮 -->
+                    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                        <button id="saveAiSettings" class="btn" style="
+                            background: #4ecdc4;
+                            color: white;
+                            box-shadow: 0 4px 15px rgba(78, 205, 196, 0.2);
+                            padding: 12px 24px;
+                            border: none;
+                            border-radius: 10px;
+                            font-size: 14px;
+                            font-weight: 600;
+                            cursor: pointer;
+                            transition: all 0.3s ease;
+                        ">保存</button>
+                        <button id="closeAiSettings" class="btn" style="
+                            background: #4a6cf7;
+                            color: white;
+                            box-shadow: 0 4px 15px rgba(74, 108, 247, 0.2);
+                            padding: 12px 24px;
+                            border: none;
+                            border-radius: 10px;
+                            font-size: 14px;
+                            font-weight: 600;
+                            cursor: pointer;
+                            transition: all 0.3s ease;
+                        ">关闭</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 对话消息区域 -->
+            <div id="chatMessages" style="
+                flex: 1;
+                padding: 20px;
+                overflow-y: auto;
+                background: #f8f9fa;
+                display: flex;
+                flex-direction: column;
+                gap: 15px;
+            ">
+                <!-- 欢迎消息 -->
+                <div style="
+                    display: flex;
+                    gap: 10px;
+                    align-items: flex-start;
+                ">
+                    <div style="
+                        width: 36px;
+                        height: 36px;
+                        background: linear-gradient(135deg, #4a6cf7 0%, #667eea 100%);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: bold;
+                        font-size: 16px;
+                        flex-shrink: 0;
+                    ">AI</div>
+                    <div style="
+                        background: white;
+                        padding: 14px 18px;
+                        border-radius: 18px;
+                        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+                        max-width: 80%;
+                        line-height: 1.5;
+                        color: #333;
+                    ">
+                        你好！我是你的体重助手AI。有什么我可以帮助你的吗？
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 输入区域 -->
+            <div style="
+                padding: 20px;
+                background: white;
+                border-top: 1px solid #e1e5e9;
+            ">
+                <form id="aiChatForm" style="
+                    display: flex;
+                    gap: 10px;
+                    align-items: flex-end;
+                ">
+                    <div style="flex: 1;">
+                        <input type="text" id="aiChatInput" placeholder="输入你的问题..." style="
+                            width: 100%;
+                            padding: 14px 20px;
+                            border: 2px solid #e1e5e9;
+                            border-radius: 25px;
+                            font-size: 16px;
+                            resize: none;
+                            transition: all 0.3s ease;
+                            background: #f8f9fa;
+                        ">
+                    </div>
+                    <button type="submit" class="btn" style="
+                        width: 48px;
+                        height: 48px;
+                        background: linear-gradient(135deg, #4a6cf7 0%, #667eea 100%);
+                        color: white;
+                        border: none;
+                        border-radius: 50%;
+                        font-size: 24px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        transition: all 0.3s ease;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 0;
+                    ">↑</button>
+                </form>
+            </div>
+        </div>
+        </div>
+        
+        <!-- AI聊天开关按钮 -->
+        <button id="toggleAiChat" style="
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #4a6cf7 0%, #667eea 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(74, 108, 247, 0.3);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        ">💬</button>
+        <div class="form-section">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+                <!-- 融合的输入模块 -->
+                <form id="weightForm" style="flex: 1; min-width: 300px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);">
+                    <div class="form-group" style="margin: 0;"> <!-- 移除默认margin -->
+                        <label for="date">日期</label>
+                        <input type="date" id="date" name="date" required>
+                    </div>
+                    <div class="form-group" style="margin: 0;"> <!-- 移除默认margin -->
+                        <label for="weight">体重 (Kg)</label>
+                        <input type="number" id="weight" name="weight" step="0.01" min="0" required>
+                    </div>
+                    <button type="submit" class="btn" style="margin: 0;">添加记录</button>
+                </form>
+                
+                <!-- 融合的导出导入按钮组 -->
+                <div style="display: flex; gap: 12px; padding: 15px; background: white; border-radius: 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);">
+                    <button id="exportPdf" class="btn" style="background: #4ecdc4; box-shadow: 0 4px 15px rgba(78, 205, 196, 0.2); padding: 12px 24px; font-size: 14px;">
+                        导出PDF
+                    </button>
+                    <button id="exportData" class="btn" style="background: #96ceb4; box-shadow: 0 4px 15px rgba(150, 206, 180, 0.2); padding: 12px 24px; font-size: 14px;">
+                        导出数据
+                    </button>
+                    <label for="importData" class="btn" style="background: #ffeaa7; color: #2d3436; box-shadow: 0 4px 15px rgba(255, 234, 167, 0.2); padding: 12px 24px; font-size: 14px; margin: 0; display: inline-flex; align-items: center; justify-content: center;">
+                        导入数据
+                        <input type="file" id="importData" accept=".json" style="display: none;">
+                    </label>
+                </div>
+            </div>
+        </div>
+        <div class="table-section">
+            <h3>体重记录</h3>
+            <table id="weightTable">
+                <thead>
+                    <tr>
+                        <th style="width: 42%;">日期</th>
+                        <th style="width: 34%;">体重 (Kg)</th>
+                        <th style="width: 24%;">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- 数据将通过JavaScript动态生成 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // 获取体重数据
+        function getWeightData() {
+            const data = localStorage.getItem('weightData');
+            return data ? JSON.parse(data) : [];
+        }
+
+        // 保存体重数据
+        function saveWeightData(data) {
+            localStorage.setItem('weightData', JSON.stringify(data));
+        }
+
+        // 设置默认日期为今天
+        function setDefaultDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('date').value = today;
+        }
+
+        // 绘制体重曲线图
+        let chart = null;
+        let tooltip = document.getElementById('chartTooltip');
+        let canvas = null;
+        
+        // 预测功能变量
+        let showPrediction = false;
+        let aiPredictions = []; // 存储AI预测结果的全局变量
+        let lastWeightDataHash = null; // 上次体重数据的哈希值
+        let lastPredictionTime = null; // 上次预测的时间
+        
+        // 5日均线功能变量
+        let showMA5 = false;
+        
+        // 动画变量
+        let animationProgress = 1;
+        let isAnimating = false;
+        let animationStartTime = 0;
+        let animationDuration = 500;
+        let animationType = 'none';
+        let previousDataLength = 0;
+        let previousShowPrediction = false;
+        let previousShowMA5 = false;
+        
+        // 点击动画状态变量
+        let currentClickPoint = null;
+        let currentClickProgress = 0;
+        let currentClickColor = '';
+        
+        // 悬停状态变量
+        let hoveredPointIndex = -1;
+        
+        // 曲线绘制动画变量
+        let curveProgress = 1;
+        let ma5Progress = 1;
+        
+        // 模态框动画变量
+        let modalOpacity = 0;
+        let modalScale = 0.9;
+        let isModalAnimating = false;
+        
+        // 生成预测数据 - 使用AI预测7天和14天后的体重
+        async function generatePrediction(data) {
+            if (data.length < 2) return [];
+            if (!OPENROUTER_API_KEY || !OPENROUTER_API_KEY.trim()) return [];
+            
+            try {
+                // 准备体重数据上下文
+                const sortedData = data.sort((a, b) => new Date(a.date) - new Date(b.date));
+                const weightDataContext = `当前体重数据（按日期正序）：${JSON.stringify(sortedData)}`;
+                
+                // 构建系统提示
+                const systemPrompt = `你是一个专业的体重预测助手，根据用户提供的历史体重数据，预测未来7天和14天后的体重。
+
+${weightDataContext}
+
+请基于上述数据，预测未来7天和14天后的体重，格式为JSON数组，包含两个对象，每个对象有date和weight两个字段。
+例如：[{"date": "2023-12-08", "weight": 65.5}, {"date": "2023-12-15", "weight": 65.2}]
+
+要求：
+1. 日期格式为YYYY-MM-DD
+2. 体重保留两位小数
+3. 只返回JSON数据，不要添加任何其他说明
+4. 确保预测结果合理，符合体重变化的一般规律`;
+                
+                // 调用OpenRouter API
+                const response = await fetch(OPENROUTER_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+                        'Content-Type': 'application/json',
+                        'X-Title': 'Weight Assistant'
+                    },
+                    body: JSON.stringify({
+                        model: AI_MODEL,
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: '请预测未来7天和14天后的体重' }
+                        ],
+                        temperature: 0.3
+                    })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    const aiResponse = result.choices[0].message.content;
+                    // 从AI响应中提取JSON数据
+                    const jsonMatch = aiResponse.match(/\[.*?\]/s);
+                    if (jsonMatch) {
+                        const predictions = JSON.parse(jsonMatch[0]);
+                        return predictions;
+                    } else {
+                        console.error('AI响应格式错误:', aiResponse);
+                        return [];
+                    }
+                } else {
+                    const errorData = await response.json();
+                    console.error('AI预测失败:', errorData.error.message);
+                    return [];
+                }
+            } catch (error) {
+                console.error('获取AI预测失败:', error);
+                return [];
+            }
+        }
+        
+        // 计算体重数据的哈希值
+        function calculateWeightDataHash(data) {
+            // 将数据转换为排序后的JSON字符串，确保相同数据产生相同哈希
+            const sortedData = [...data].sort((a, b) => new Date(a.date) - new Date(b.date));
+            const dataString = JSON.stringify(sortedData);
+            
+            // 简单的字符串哈希算法
+            let hash = 0;
+            for (let i = 0; i < dataString.length; i++) {
+                const char = dataString.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash; // Convert to 32bit integer
+            }
+            return hash;
+        }
+        
+        // 获取AI预测并更新全局变量
+        async function updateAIPredictions(forceUpdate = false) {
+            const data = getWeightData();
+            const currentHash = calculateWeightDataHash(data);
+            
+            // 检查体重数据是否发生变化，或者是否强制更新
+            if (currentHash === lastWeightDataHash && !forceUpdate) {
+                // 数据未变化，直接使用上次的预测结果
+                drawChart();
+                return;
+            }
+            
+            // 数据变化，获取新的预测
+            const predictions = await generatePrediction(data);
+            aiPredictions = predictions;
+            lastWeightDataHash = currentHash;
+            lastPredictionTime = Date.now();
+            
+            drawChart();
+        }
+        
+        // 计算5日均线
+        function calculateMA5(data) {
+            const ma5Data = [];
+            
+            // 真正的5日均线：从第5个数据点开始计算
+            for (let i = 0; i < data.length; i++) {
+                if (i < 4) {
+                    // 前4个点没有足够的数据计算5日均线，跳过
+                    continue;
+                }
+                
+                let sum = 0;
+                // 使用固定的5个点窗口
+                const windowSize = 5;
+                
+                // 计算窗口内的总和（包括当前点和前4个点）
+                for (let j = i - windowSize + 1; j <= i; j++) {
+                    sum += parseFloat(data[j].weight);
+                }
+                
+                // 计算平均值并保留两位小数
+                const avg = parseFloat((sum / windowSize).toFixed(2));
+                
+                ma5Data.push({
+                    date: data[i].date,
+                    weight: avg
+                });
+            }
+            
+            return ma5Data;
+        }
+        
+        // 三次贝塞尔曲线拟合
+        function getBezierCurvePoints(points) {
+            if (points.length < 2) return points;
+            
+            let result = [];
+            for (let i = 0; i < points.length - 1; i++) {
+                let p0 = i === 0 ? points[i] : points[i - 1];
+                let p1 = points[i];
+                let p2 = points[i + 1];
+                let p3 = i === points.length - 2 ? points[i + 1] : points[i + 2];
+                
+                // 计算控制点，调整张力使曲线更平滑
+                let tension = 0.4;
+                let cp1x = p1.x + (p2.x - p0.x) * tension / 3;
+                let cp1y = p1.y + (p2.y - p0.y) * tension / 3;
+                let cp2x = p2.x - (p3.x - p1.x) * tension / 3;
+                let cp2y = p2.y - (p3.y - p1.y) * tension / 3;
+                
+                // 生成更多曲线点，使曲线更平滑
+                for (let t = 0; t <= 1; t += 0.02) {
+                    let x = Math.pow(1 - t, 3) * p1.x + 3 * Math.pow(1 - t, 2) * t * cp1x + 3 * (1 - t) * Math.pow(t, 2) * cp2x + Math.pow(t, 3) * p2.x;
+                    let y = Math.pow(1 - t, 3) * p1.y + 3 * Math.pow(1 - t, 2) * t * cp1y + 3 * (1 - t) * Math.pow(t, 2) * cp2y + Math.pow(t, 3) * p2.y;
+                    result.push({ x, y });
+                }
+            }
+            return result;
+        }
+
+        function drawChart() {
+            const data = getWeightData();
+            const currentDataLength = data.length;
+            const currentShowPrediction = showPrediction;
+            const currentShowMA5 = showMA5;
+            
+            // 检查是否需要开始新动画
+            if (!isAnimating) {
+                if (currentDataLength > previousDataLength) {
+                    // 添加记录动画
+                    animationType = 'add';
+                    isAnimating = true;
+                    animationProgress = 0;
+                    curveProgress = 0;
+                    ma5Progress = showMA5 ? 0 : 1;
+                    animationStartTime = Date.now();
+                } else if (currentShowPrediction !== previousShowPrediction) {
+                    // 预测线切换动画
+                    animationType = 'prediction';
+                    isAnimating = true;
+                    animationProgress = currentShowPrediction ? 0 : 1;
+                    animationStartTime = Date.now();
+                } else if (currentShowMA5 !== previousShowMA5) {
+                    // MA5线切换动画
+                    animationType = 'ma5';
+                    isAnimating = true;
+                    animationProgress = currentShowMA5 ? 0 : 1;
+                    ma5Progress = currentShowMA5 ? 0 : 1;
+                    animationStartTime = Date.now();
+                } else if (curveProgress < 1) {
+                    // 曲线绘制动画
+                    isAnimating = true;
+                    animationType = 'curve';
+                    animationProgress = curveProgress;
+                    animationStartTime = Date.now();
+                }
+                
+                // 更新上一次状态
+                previousDataLength = currentDataLength;
+                previousShowPrediction = currentShowPrediction;
+                previousShowMA5 = currentShowMA5;
+            }
+            
+            // 更新动画进度
+            if (isAnimating) {
+                const elapsed = Date.now() - animationStartTime;
+                animationProgress = Math.min(elapsed / animationDuration, 1);
+                
+                // 多种缓动函数
+                const easeOutQuad = (t) => t * (2 - t);
+                const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1;
+                const easeOutElastic = (t) => {
+                    const c4 = (2 * Math.PI) / 3;
+                    return t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * c4) + 1;
+                };
+                
+                // 根据动画类型选择不同的缓动函数
+                let easeProgress;
+                switch (animationType) {
+                    case 'add':
+                        easeProgress = easeOutElastic(animationProgress);
+                        curveProgress = easeProgress;
+                        ma5Progress = showMA5 ? easeProgress : 1;
+                        break;
+                    case 'prediction':
+                        easeProgress = easeInOutCubic(animationProgress);
+                        break;
+                    case 'ma5':
+                        easeProgress = easeInOutCubic(animationProgress);
+                        ma5Progress = showMA5 ? easeProgress : 1 - easeProgress;
+                        break;
+                    case 'curve':
+                        easeProgress = easeInOutCubic(animationProgress);
+                        curveProgress = easeProgress;
+                        ma5Progress = showMA5 ? easeProgress : 1;
+                        break;
+                    default:
+                        easeProgress = easeOutQuad(animationProgress);
+                }
+                
+                if (animationProgress >= 1) {
+                    isAnimating = false;
+                    animationType = 'none';
+                    curveProgress = 1;
+                    ma5Progress = showMA5 ? 1 : 0;
+                } else {
+                    // 继续动画
+                    requestAnimationFrame(drawChart);
+                }
+            }
+            
+            // 绘制部分
+            canvas = document.getElementById('weightChart');
+            const ctx = canvas.getContext('2d');
+            
+            // 设置高分辨率画布，修复失真问题
+            // 使用容器宽度以充分利用空间
+            const container = canvas.parentElement;
+            const isCompactScreen = window.matchMedia('(max-width: 480px)').matches;
+            const isTabletOrPhone = window.matchMedia('(max-width: 768px)').matches;
+            const displayWidth = Math.max(280, Math.floor(container.clientWidth));
+            const displayHeight = isCompactScreen ? 320 : (isTabletOrPhone ? 360 : 400);
+            const dpr = window.devicePixelRatio || 1;
+            
+            // 设置实际画布尺寸（考虑设备像素比）
+            canvas.width = displayWidth * dpr;
+            canvas.height = displayHeight * dpr;
+            
+            // 设置CSS显示尺寸 - 宽度100%以充分利用空间
+            canvas.style.width = '100%';
+            canvas.style.height = displayHeight + 'px';
+            
+            // 缩放上下文，确保绘制清晰
+            ctx.scale(dpr, dpr);
+            
+            // 清除画布
+            ctx.clearRect(0, 0, displayWidth, displayHeight);
+            
+            // 绘制白色背景
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, displayWidth, displayHeight);
+            
+            // 如果没有数据，显示提示
+            if (data.length === 0) {
+                ctx.font = '18px "Segoe UI", Tahoma, Geneva, Verdana, sans-serif';
+                ctx.fillStyle = '#999';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('暂无体重数据，请添加记录', displayWidth / 2, displayHeight / 2);
+                return;
+            }
+            
+            // 按日期排序
+            data.sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            const dates = data.map(item => new Date(item.date));
+            const weights = data.map(item => parseFloat(item.weight));
+            const dateStrings = data.map(item => item.date);
+            
+            // 计算图表尺寸和边距
+            const margin = isCompactScreen ? { top: 30, right: 14, bottom: 56, left: 52 } : { top: 40, right: 40, bottom: 70, left: 70 };
+            let chartWidth = displayWidth - margin.left - margin.right;
+            let chartHeight = displayHeight - margin.top - margin.bottom;
+            
+            // 处理预测数据
+            let allDates = [...dates];
+            let allWeights = [...weights];
+            let allDateStrings = [...dateStrings];
+            let predictions = showPrediction ? aiPredictions : [];
+            
+            if (showPrediction && predictions.length > 0) {
+                predictions.forEach(pred => {
+                    allDates.push(new Date(pred.date));
+                    allWeights.push(pred.weight);
+                    allDateStrings.push(pred.date);
+                });
+            }
+            
+            // 计算日期范围（包含预测日期）
+            const minDate = new Date(Math.min(...allDates));
+            const maxDate = new Date(Math.max(...allDates));
+            const dateRange = maxDate - minDate;
+            
+            // 计算体重的最小值和最大值，用于Y轴刻度（包含预测体重）
+            const minWeight = Math.min(...allWeights) * 0.98; // 留一点边距
+            const maxWeight = Math.max(...allWeights) * 1.02;
+            const weightRange = maxWeight - minWeight;
+            
+            // 绘制背景网格线
+            ctx.strokeStyle = 'rgba(102, 126, 234, 0.15)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]); // 虚线样式
+            
+            // 水平网格线
+            for (let i = 0; i <= 5; i++) {
+                const y = margin.top + (chartHeight / 5) * i;
+                ctx.beginPath();
+                ctx.moveTo(margin.left, y);
+                ctx.lineTo(margin.left + chartWidth, y);
+                ctx.stroke();
+            }
+            
+            // 重置为实线
+            ctx.setLineDash([]);
+            
+            // 计算实际数据点的坐标
+            const chartPoints = dates.map((date, index) => {
+                const dateProgress = (date - minDate) / dateRange;
+                const x = margin.left + dateProgress * chartWidth;
+                const y = margin.top + chartHeight - ((weights[index] - minWeight) / weightRange) * chartHeight;
+                return { x, y, weight: weights[index], date: dateStrings[index] };
+            });
+            
+            // 绘制曲线（使用三次贝塞尔曲线，保持平滑）
+            if (chartPoints.length > 1) {
+                // 绘制曲线下方的填充
+                ctx.beginPath();
+                ctx.moveTo(chartPoints[0].x, chartPoints[0].y);
+                
+                // 三次贝塞尔曲线拟合
+                for (let i = 0; i < chartPoints.length - 1; i++) {
+                    const p0 = i === 0 ? chartPoints[i] : chartPoints[i - 1];
+                    const p1 = chartPoints[i];
+                    const p2 = chartPoints[i + 1];
+                    const p3 = i === chartPoints.length - 2 ? chartPoints[i + 1] : chartPoints[i + 2];
+                    
+                    // 计算控制点
+                    const tension = 0.4;
+                    const cp1x = p1.x + (p2.x - p0.x) * tension / 3;
+                    const cp1y = p1.y + (p2.y - p0.y) * tension / 3;
+                    const cp2x = p2.x - (p3.x - p1.x) * tension / 3;
+                    const cp2y = p2.y - (p3.y - p1.y) * tension / 3;
+                    
+                    // 绘制贝塞尔曲线
+                    ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+                }
+                
+                // 闭合填充区域
+                ctx.lineTo(chartPoints[chartPoints.length - 1].x, margin.top + chartHeight);
+                ctx.lineTo(chartPoints[0].x, margin.top + chartHeight);
+                ctx.closePath();
+                
+                // 使用填充色
+                ctx.fillStyle = 'rgba(74, 108, 247, 0.1)';
+                ctx.fill();
+                
+                // 绘制曲线
+                ctx.beginPath();
+                ctx.moveTo(chartPoints[0].x, chartPoints[0].y);
+                
+                for (let i = 0; i < chartPoints.length - 1; i++) {
+                    const p0 = i === 0 ? chartPoints[i] : chartPoints[i - 1];
+                    const p1 = chartPoints[i];
+                    const p2 = chartPoints[i + 1];
+                    const p3 = i === chartPoints.length - 2 ? chartPoints[i + 1] : chartPoints[i + 2];
+                    
+                    // 计算控制点
+                    const tension = 0.4;
+                    const cp1x = p1.x + (p2.x - p0.x) * tension / 3;
+                    const cp1y = p1.y + (p2.y - p0.y) * tension / 3;
+                    const cp2x = p2.x - (p3.x - p1.x) * tension / 3;
+                    const cp2y = p2.y - (p3.y - p1.y) * tension / 3;
+                    
+                    // 绘制贝塞尔曲线
+                    ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+                }
+                
+                ctx.strokeStyle = '#4a6cf7';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
+            
+            // 绘制5日均线（如果启用）
+            if (showMA5 && data.length >= 5) {
+                const ma5Data = calculateMA5(data);
+                if (ma5Data.length > 0) {
+                    // 计算5日均线点的坐标
+                    const ma5Points = ma5Data.map(item => {
+                        const date = new Date(item.date);
+                        const dateProgress = (date - minDate) / dateRange;
+                        const x = margin.left + dateProgress * chartWidth;
+                        const y = margin.top + chartHeight - ((item.weight - minWeight) / weightRange) * chartHeight;
+                        return { x, y, weight: item.weight, date: item.date };
+                    });
+                    
+                    // 动画绘制5日均线
+                    const animatedMa5Points = ma5Points.slice(0, Math.floor(ma5Points.length * ma5Progress));
+                    
+                    if (animatedMa5Points.length > 1) {
+                        // 绘制5日均线
+                        ctx.beginPath();
+                        ctx.moveTo(animatedMa5Points[0].x, animatedMa5Points[0].y);
+                        
+                        // 使用直线连接5日均线点
+                        for (let i = 1; i < animatedMa5Points.length; i++) {
+                            ctx.lineTo(animatedMa5Points[i].x, animatedMa5Points[i].y);
+                        }
+                        
+                        // 设置5日均线样式
+                        ctx.strokeStyle = '#ff9f43';
+                        ctx.lineWidth = 2;
+                        ctx.globalAlpha = ma5Progress;
+                        ctx.setLineDash([5, 3]); // 虚线样式
+                        ctx.stroke();
+                        ctx.setLineDash([]); // 重置为实线
+                        ctx.globalAlpha = 1;
+                    }
+                }
+            }
+            
+            // 绘制X轴和Y轴
+            ctx.strokeStyle = '#e1e5e9';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            // Y轴
+            ctx.moveTo(margin.left, margin.top);
+            ctx.lineTo(margin.left, margin.top + chartHeight);
+            // X轴
+            ctx.moveTo(margin.left, margin.top + chartHeight);
+            ctx.lineTo(margin.left + chartWidth, margin.top + chartHeight);
+            ctx.stroke();
+            
+            // 绘制Y轴刻度和标签
+            ctx.font = '12px "Segoe UI", Tahoma, Geneva, Verdana, sans-serif';
+            ctx.fillStyle = '#666';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            
+            for (let i = 0; i <= 5; i++) {
+                const y = margin.top + (chartHeight / 5) * i;
+                const weight = maxWeight - (weightRange / 5) * i;
+                
+                // Y轴刻度线
+                ctx.beginPath();
+                ctx.moveTo(margin.left - 5, y);
+                ctx.lineTo(margin.left, y);
+                ctx.strokeStyle = '#666';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                // Y轴刻度标签 - 显示两位小数
+                ctx.fillText(weight.toFixed(2) + ' Kg', margin.left - 12, y);
+            }
+            
+            // 绘制X轴刻度和标签 - 只显示部分标签，避免重叠
+            const maxLabels = Math.min(6, dates.length); // 最多显示6个标签
+            const step = Math.ceil(dates.length / maxLabels);
+            
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            
+            for (let i = 0; i < dates.length; i++) {
+                const point = chartPoints[i];
+                
+                // 只在特定位置绘制垂直网格线和标签
+                if (i % step === 0 || i === dates.length - 1) {
+                    // X轴刻度线
+                    ctx.beginPath();
+                    ctx.moveTo(point.x, margin.top + chartHeight);
+                    ctx.lineTo(point.x, margin.top + chartHeight + 5);
+                    ctx.strokeStyle = '#666';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    
+                    // X轴刻度标签 - 旋转45度避免重叠
+                    ctx.save();
+                    ctx.translate(point.x, margin.top + chartHeight + 15);
+                    ctx.rotate(-Math.PI / 4);
+                    ctx.fillText(dateStrings[i], 0, 0);
+                    ctx.restore();
+                }
+            }
+            
+            // 绘制预测线（如果启用）
+            if (showPrediction || animationType === 'prediction') {
+                let opacity = 1;
+                if (animationType === 'prediction') {
+                    opacity = showPrediction ? animationProgress : 1 - animationProgress;
+                }
+                
+                const predictions = aiPredictions;
+                if (predictions.length > 0) {
+                    // 计算预测数据点的坐标
+                    const predictionPoints = predictions.map((prediction, index) => {
+                        const date = new Date(prediction.date);
+                        const dateProgress = (date - minDate) / dateRange;
+                        const x = margin.left + dateProgress * chartWidth;
+                        const y = margin.top + chartHeight - ((prediction.weight - minWeight) / weightRange) * chartHeight;
+                        return { x, y, weight: prediction.weight, date: prediction.date };
+                    });
+                    
+                    // 将预测数据点连接到原始数据的最后一个点
+                    const lastRealPoint = chartPoints[chartPoints.length - 1];
+                    
+                    // 绘制预测线 - 使用直线连接，更清晰
+                    ctx.beginPath();
+                    ctx.moveTo(lastRealPoint.x, lastRealPoint.y);
+                    
+                    // 连接所有预测点
+                    for (let i = 0; i < predictionPoints.length; i++) {
+                        let currentOpacity = opacity;
+                        let drawPoint = true;
+                        
+                        // 动画效果：预测线从最后一个真实点开始延伸
+                        if (animationType === 'prediction' && showPrediction) {
+                            const pointProgress = (i + 1) / (predictionPoints.length + 1);
+                            if (pointProgress > animationProgress) {
+                                // 计算当前动画进度对应的点位置
+                                const lastPoint = i === 0 ? lastRealPoint : predictionPoints[i - 1];
+                                const nextPoint = predictionPoints[i];
+                                const segmentProgress = (animationProgress * (predictionPoints.length + 1) - i) / 1;
+                                
+                                if (segmentProgress > 0) {
+                                    // 绘制部分线段
+                                    const x = lastPoint.x + (nextPoint.x - lastPoint.x) * segmentProgress;
+                                    const y = lastPoint.y + (nextPoint.y - lastPoint.y) * segmentProgress;
+                                    ctx.lineTo(x, y);
+                                }
+                                drawPoint = false;
+                            } else {
+                                currentOpacity = animationProgress;
+                                ctx.lineTo(predictionPoints[i].x, predictionPoints[i].y);
+                            }
+                        } else {
+                            ctx.lineTo(predictionPoints[i].x, predictionPoints[i].y);
+                        }
+                    }
+                    
+                    // 设置预测线样式：虚线、不同颜色
+                    ctx.strokeStyle = '#4ecdc4';
+                    ctx.globalAlpha = opacity;
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([10, 5]); // 虚线样式
+                    ctx.stroke();
+                    ctx.setLineDash([]); // 重置为实线
+                    ctx.globalAlpha = 1;
+                    
+                    // 绘制预测数据点
+                    predictionPoints.forEach((point, index) => {
+                        let currentOpacity = opacity;
+                        let pointScale = 1;
+                        let drawPoint = true;
+                        
+                        // 动画效果：预测点逐个出现，带有缩放效果
+                        if (animationType === 'prediction' && showPrediction) {
+                            const pointProgress = (index + 1) / predictionPoints.length;
+                            if (pointProgress > animationProgress) {
+                                drawPoint = false;
+                            } else {
+                                currentOpacity = animationProgress;
+                                // 添加弹性缩放效果
+                                pointScale = 0.5 + 0.5 * animationProgress;
+                            }
+                        }
+                        
+                        if (drawPoint) {
+                            ctx.save();
+                            ctx.globalAlpha = currentOpacity;
+                            
+                            // 绘制点的阴影
+                            ctx.beginPath();
+                            ctx.arc(point.x, point.y, 8 * pointScale, 0, Math.PI * 2);
+                            ctx.fillStyle = 'rgba(78, 205, 196, 0.3)';
+                            ctx.fill();
+                            
+                            // 绘制点的外圈
+                            ctx.beginPath();
+                            ctx.arc(point.x, point.y, 6 * pointScale, 0, Math.PI * 2);
+                            ctx.fillStyle = '#fff';
+                            ctx.strokeStyle = '#4ecdc4';
+                            ctx.lineWidth = 2;
+                            ctx.fill();
+                            ctx.stroke();
+                            
+                            // 绘制点的内圈
+                            ctx.beginPath();
+                            ctx.arc(point.x, point.y, 3 * pointScale, 0, Math.PI * 2);
+                            ctx.fillStyle = '#4ecdc4';
+                            ctx.fill();
+                            
+                            ctx.restore();
+                        }
+                        
+                        ctx.globalAlpha = 1;
+                        
+                        // 添加预测日期标签
+                        ctx.font = '11px "Segoe UI", Tahoma, Geneva, Verdana, sans-serif';
+                        ctx.fillStyle = '#4ecdc4';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'top';
+                        ctx.save();
+                        ctx.translate(point.x, margin.top + chartHeight + 15);
+                        ctx.rotate(-Math.PI / 4);
+                        ctx.fillText(point.date, 0, 0);
+                        ctx.restore();
+                    });
+                }
+            }
+            
+            // 绘制数据点 - 添加悬停效果的基础
+            chartPoints.forEach((point, index) => {
+                let pointScale = 1;
+                let pointOpacity = 1;
+                
+                // 添加记录动画：新点放大效果
+                if (animationType === 'add' && index === chartPoints.length - 1) {
+                    pointScale = 0.5 + 0.5 * animationProgress;
+                    pointOpacity = animationProgress;
+                }
+                
+                ctx.save();
+                ctx.globalAlpha = pointOpacity;
+                
+                // 绘制点的阴影
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 8 * pointScale, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(102, 126, 234, 0.2)';
+                ctx.fill();
+                
+                // 绘制点的外圈
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 7 * pointScale, 0, Math.PI * 2);
+                ctx.fillStyle = '#fff';
+                ctx.strokeStyle = '#667eea';
+                ctx.lineWidth = 3;
+                ctx.fill();
+                ctx.stroke();
+                
+                // 绘制点的内圈
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 3 * pointScale, 0, Math.PI * 2);
+                ctx.fillStyle = '#667eea';
+                ctx.fill();
+                
+                ctx.restore();
+            });
+            
+            // 合并所有点（实际数据点和预测点）用于交互
+            let allPoints = [...chartPoints];
+            let predictionPoints = [];
+            if (showPrediction && predictions.length > 0) {
+                // 计算预测数据点的坐标
+                predictionPoints = predictions.map((prediction, index) => {
+                    const date = new Date(prediction.date);
+                    const dateProgress = (date - minDate) / dateRange;
+                    const x = margin.left + dateProgress * chartWidth;
+                    const y = margin.top + chartHeight - ((prediction.weight - minWeight) / weightRange) * chartHeight;
+                    return { x, y, weight: prediction.weight, date: prediction.date };
+                });
+                allPoints.push(...predictionPoints);
+            }
+            
+            // 将allPoints存储在canvas元素上，以便鼠标事件访问最新数据
+            canvas.allPoints = allPoints;
+            canvas.chartPointsLength = chartPoints.length;
+            
+            // 添加点击事件监听器 - 支持预测点
+            canvas.onclick = function(e) {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // 从canvas获取最新的点数据
+                const currentAllPoints = canvas.allPoints || [];
+                const currentChartPointsLength = canvas.chartPointsLength || 0;
+                
+                // 检查是否点击了数据点或预测点
+                for (let i = 0; i < currentAllPoints.length; i++) {
+                    const point = currentAllPoints[i];
+                    const distance = Math.sqrt(Math.pow(x - point.x, 2) + Math.pow(y - point.y, 2));
+                    if (distance <= 15) {
+                        // 点击动画
+                        animateClick(point, i < currentChartPointsLength);
+                        
+                        // 延迟显示详细信息，让动画有时间播放
+                        setTimeout(() => {
+                            // 显示详细信息
+                            const isPrediction = i >= currentChartPointsLength;
+                            
+                            // 使用自定义对话框显示数据点详情
+                            const dialog = document.getElementById('pointDetailDialog');
+                            const title = document.getElementById('pointDialogTitle');
+                            const dateSpan = document.getElementById('pointDialogDate');
+                            const weightSpan = document.getElementById('pointDialogWeight');
+                            
+                            // 设置对话框内容
+                            title.textContent = isPrediction ? '预测数据' : '体重记录';
+                            dateSpan.textContent = point.date;
+                            weightSpan.textContent = point.weight + ' Kg';
+                            
+                            // 显示对话框
+                            dialog.style.display = 'flex';
+                        }, 300);
+                        break;
+                    }
+                }
+            };
+            
+            // 点击动画函数 - 支持预测点样式
+            function animateClick(point, isActualPoint) {
+                // 点击动画使用重绘整个图表的方式，避免白块问题
+                let animationProgress = 0;
+                const animationDuration = 300;
+                const startTime = Date.now();
+                const originalColor = isActualPoint ? '#4a6cf7' : '#4ecdc4';
+                
+                // 缓动函数
+                function easeOutElastic(t) {
+                    const c4 = (2 * Math.PI) / 3;
+                    return t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * c4) + 1;
+                }
+                
+                function animate() {
+                    const elapsed = Date.now() - startTime;
+                    animationProgress = Math.min(elapsed / animationDuration, 1);
+                    const easeProgress = easeOutElastic(animationProgress);
+                    
+                    // 在主绘制函数中添加点击动画标记
+                    currentClickPoint = point;
+                    currentClickProgress = easeProgress;
+                    currentClickColor = originalColor;
+                    
+                    // 重绘图表
+                    drawChart();
+                    
+                    if (animationProgress < 1) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        // 动画结束，清除点击标记
+                        currentClickPoint = null;
+                        drawChart();
+                    }
+                }
+                
+                animate();
+            }
+                
+                // 带点击效果的图表重绘函数
+                function drawChartWithClickEffect(clickedPoint, clickProgress, clickColor, isActualClickPoint) {
+                    // 复制主绘图函数的逻辑，但添加点击效果
+                    const data = getWeightData();
+                    
+                    // 清除画布
+                    ctx.clearRect(0, 0, displayWidth, displayHeight);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, displayWidth, displayHeight);
+                    
+                    if (data.length === 0) {
+                        ctx.font = '18px "Segoe UI", Tahoma, Geneva, Verdana, sans-serif';
+                        ctx.fillStyle = '#999';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('暂无体重数据，请添加记录', displayWidth / 2, displayHeight / 2);
+                        return;
+                    }
+                    
+                    // 按日期排序
+                    data.sort((a, b) => new Date(a.date) - new Date(b.date));
+                    
+                    const dates = data.map(item => new Date(item.date));
+                    const weights = data.map(item => parseFloat(item.weight));
+                    const dateStrings = data.map(item => item.date);
+                    
+                    // 计算图表尺寸和边距
+                    const margin = isCompactScreen ? { top: 30, right: 14, bottom: 56, left: 52 } : { top: 40, right: 40, bottom: 70, left: 70 };
+                    let chartWidth = displayWidth - margin.left - margin.right;
+                    let chartHeight = displayHeight - margin.top - margin.bottom;
+                    
+                    // 处理预测数据
+                    let allDates = [...dates];
+                    let allWeights = [...weights];
+                    let allDateStrings = [...dateStrings];
+                    let predictions = showPrediction ? aiPredictions : [];
+                    
+                    if (showPrediction && predictions.length > 0) {
+                        predictions.forEach(pred => {
+                            allDates.push(new Date(pred.date));
+                            allWeights.push(pred.weight);
+                            allDateStrings.push(pred.date);
+                        });
+                    }
+                    
+                    // 计算日期范围（包含预测日期）
+                    const minDate = new Date(Math.min(...allDates));
+                    const maxDate = new Date(Math.max(...allDates));
+                    const dateRange = maxDate - minDate;
+                    
+                    // 计算体重的最小值和最大值，用于Y轴刻度（包含预测体重）
+                    const minWeight = Math.min(...allWeights) * 0.98; // 留一点边距
+                    const maxWeight = Math.max(...allWeights) * 1.02;
+                    const weightRange = maxWeight - minWeight;
+                    
+                    // 绘制背景网格线
+                    ctx.strokeStyle = 'rgba(102, 126, 234, 0.15)';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([5, 5]); // 虚线样式
+                    
+                    // 水平网格线
+                    for (let i = 0; i <= 5; i++) {
+                        const y = margin.top + (chartHeight / 5) * i;
+                        ctx.beginPath();
+                        ctx.moveTo(margin.left, y);
+                        ctx.lineTo(margin.left + chartWidth, y);
+                        ctx.stroke();
+                    }
+                    
+                    // 重置为实线
+                    ctx.setLineDash([]);
+                    
+                    // 计算实际数据点的坐标
+                    const chartPoints = dates.map((date, index) => {
+                        const dateProgress = (date - minDate) / dateRange;
+                        const x = margin.left + dateProgress * chartWidth;
+                        const y = margin.top + chartHeight - ((weights[index] - minWeight) / weightRange) * chartHeight;
+                        return { x, y, weight: weights[index], date: dateStrings[index] };
+                    });
+                    
+                    // 绘制曲线
+                    if (chartPoints.length > 1) {
+                        // 计算曲线点用于绘制动画
+                        const curvePoints = [];
+                        for (let i = 0; i < chartPoints.length - 1; i++) {
+                            const p0 = i === 0 ? chartPoints[i] : chartPoints[i - 1];
+                            const p1 = chartPoints[i];
+                            const p2 = chartPoints[i + 1];
+                            const p3 = i === chartPoints.length - 2 ? chartPoints[i + 1] : chartPoints[i + 2];
+                            
+                            const tension = 0.4;
+                            const cp1x = p1.x + (p2.x - p0.x) * tension / 3;
+                            const cp1y = p1.y + (p2.y - p0.y) * tension / 3;
+                            const cp2x = p2.x - (p3.x - p1.x) * tension / 3;
+                            const cp2y = p2.y - (p3.y - p1.y) * tension / 3;
+                            
+                            // 生成贝塞尔曲线上的点
+                            for (let t = 0; t <= 1; t += 0.05) {
+                                const x = Math.pow(1 - t, 3) * p1.x + 3 * Math.pow(1 - t, 2) * t * cp1x + 3 * (1 - t) * Math.pow(t, 2) * cp2x + Math.pow(t, 3) * p2.x;
+                                const y = Math.pow(1 - t, 3) * p1.y + 3 * Math.pow(1 - t, 2) * t * cp1y + 3 * (1 - t) * Math.pow(t, 2) * cp2y + Math.pow(t, 3) * p2.y;
+                                curvePoints.push({ x, y });
+                            }
+                        }
+                        
+                        // 动画绘制曲线
+                        const animatedCurvePoints = curvePoints.slice(0, Math.floor(curvePoints.length * curveProgress));
+                        
+                        if (animatedCurvePoints.length > 1) {
+                            // 绘制曲线下方的填充
+                            ctx.beginPath();
+                            ctx.moveTo(animatedCurvePoints[0].x, animatedCurvePoints[0].y);
+                            
+                            for (let i = 1; i < animatedCurvePoints.length; i++) {
+                                ctx.lineTo(animatedCurvePoints[i].x, animatedCurvePoints[i].y);
+                            }
+                            
+                            if (curveProgress >= 1) {
+                                ctx.lineTo(chartPoints[chartPoints.length - 1].x, margin.top + chartHeight);
+                            } else {
+                                const lastPoint = animatedCurvePoints[animatedCurvePoints.length - 1];
+                                ctx.lineTo(lastPoint.x, margin.top + chartHeight);
+                            }
+                            ctx.lineTo(chartPoints[0].x, margin.top + chartHeight);
+                            ctx.closePath();
+                            
+                            ctx.fillStyle = 'rgba(74, 108, 247, 0.1)';
+                            ctx.fill();
+                            
+                            // 绘制曲线
+                            ctx.beginPath();
+                            ctx.moveTo(animatedCurvePoints[0].x, animatedCurvePoints[0].y);
+                            
+                            for (let i = 1; i < animatedCurvePoints.length; i++) {
+                                ctx.lineTo(animatedCurvePoints[i].x, animatedCurvePoints[i].y);
+                            }
+                            
+                            ctx.strokeStyle = '#4a6cf7';
+                            ctx.lineWidth = 3;
+                            ctx.stroke();
+                        }
+                    }
+                    
+                    // 绘制5日均线（如果启用）
+                    if (showMA5 && data.length >= 1) {
+                        const ma5Data = calculateMA5(data);
+                        if (ma5Data.length > 0) {
+                            const ma5Points = ma5Data.map(item => {
+                                const date = new Date(item.date);
+                                const dateProgress = (date - minDate) / dateRange;
+                                const x = margin.left + dateProgress * chartWidth;
+                                const y = margin.top + chartHeight - ((item.weight - minWeight) / weightRange) * chartHeight;
+                                return { x, y, weight: item.weight, date: item.date };
+                            });
+                            
+                            ctx.beginPath();
+                            ctx.moveTo(ma5Points[0].x, ma5Points[0].y);
+                            
+                            for (let i = 1; i < ma5Points.length; i++) {
+                                ctx.lineTo(ma5Points[i].x, ma5Points[i].y);
+                            }
+                            
+                            ctx.strokeStyle = '#ff9f43';
+                            ctx.lineWidth = 2;
+                            ctx.setLineDash([5, 3]);
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                        }
+                    }
+                    
+                    // 绘制X轴和Y轴
+                    ctx.strokeStyle = '#e1e5e9';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(margin.left, margin.top);
+                    ctx.lineTo(margin.left, margin.top + chartHeight);
+                    ctx.moveTo(margin.left, margin.top + chartHeight);
+                    ctx.lineTo(margin.left + chartWidth, margin.top + chartHeight);
+                    ctx.stroke();
+                    
+                    // 绘制Y轴刻度和标签
+                    ctx.font = '12px "Segoe UI", Tahoma, Geneva, Verdana, sans-serif';
+                    ctx.fillStyle = '#666';
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'middle';
+                    
+                    for (let i = 0; i <= 5; i++) {
+                        const y = margin.top + (chartHeight / 5) * i;
+                        const weight = maxWeight - (weightRange / 5) * i;
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(margin.left - 5, y);
+                        ctx.lineTo(margin.left, y);
+                        ctx.strokeStyle = '#666';
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                        
+                        ctx.fillText(weight.toFixed(2) + ' Kg', margin.left - 12, y);
+                    }
+                    
+                    // 绘制X轴刻度和标签
+                    const maxLabels = Math.min(6, dates.length);
+                    const step = Math.ceil(dates.length / maxLabels);
+                    
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'top';
+                    
+                    for (let i = 0; i < dates.length; i++) {
+                        const point = chartPoints[i];
+                        
+                        if (i % step === 0 || i === dates.length - 1) {
+                            ctx.beginPath();
+                            ctx.moveTo(point.x, margin.top + chartHeight);
+                            ctx.lineTo(point.x, margin.top + chartHeight + 5);
+                            ctx.strokeStyle = '#666';
+                            ctx.lineWidth = 1;
+                            ctx.stroke();
+                            
+                            ctx.save();
+                            ctx.translate(point.x, margin.top + chartHeight + 15);
+                            ctx.rotate(-Math.PI / 4);
+                            ctx.fillText(dateStrings[i], 0, 0);
+                            ctx.restore();
+                        }
+                    }
+                    
+                    // 绘制预测线（如果启用）
+                    if (showPrediction) {
+                        const predictions = aiPredictions;
+                        if (predictions.length > 0) {
+                            const predictionPoints = predictions.map((prediction, index) => {
+                                const date = new Date(prediction.date);
+                                const dateProgress = (date - minDate) / dateRange;
+                                const x = margin.left + dateProgress * chartWidth;
+                                const y = margin.top + chartHeight - ((prediction.weight - minWeight) / weightRange) * chartHeight;
+                                return { x, y, weight: prediction.weight, date: prediction.date };
+                            });
+                            
+                            const lastRealPoint = chartPoints[chartPoints.length - 1];
+                            
+                            ctx.beginPath();
+                            ctx.moveTo(lastRealPoint.x, lastRealPoint.y);
+                            
+                            for (let i = 0; i < predictionPoints.length; i++) {
+                                ctx.lineTo(predictionPoints[i].x, predictionPoints[i].y);
+                            }
+                            
+                            ctx.strokeStyle = '#4ecdc4';
+                            ctx.lineWidth = 3;
+                            ctx.setLineDash([10, 5]);
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                            
+                            // 绘制预测数据点
+                            predictionPoints.forEach((point) => {
+                                // 绘制点的阴影
+                                ctx.beginPath();
+                                ctx.arc(point.x, point.y, 6, 0, Math.PI * 2);
+                                ctx.fillStyle = 'rgba(78, 205, 196, 0.2)';
+                                ctx.fill();
+                                
+                                // 绘制点的外圈
+                                ctx.beginPath();
+                                ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
+                                ctx.fillStyle = '#fff';
+                                ctx.strokeStyle = '#4ecdc4';
+                                ctx.lineWidth = 2;
+                                ctx.fill();
+                                ctx.stroke();
+                                
+                                // 绘制点的内圈
+                                ctx.beginPath();
+                                ctx.arc(point.x, point.y, 2, 0, Math.PI * 2);
+                                ctx.fillStyle = '#4ecdc4';
+                                ctx.fill();
+                            });
+                        }
+                    }
+                    
+                    // 绘制数据点
+                    chartPoints.forEach((point, index) => {
+                        let pointScale = 1;
+                        let pointOpacity = 1;
+                        let shadowBlur = 8;
+                        let strokeColor = '#667eea';
+                        
+                        // 添加记录动画：新点放大效果
+                        if (animationType === 'add' && index === chartPoints.length - 1) {
+                            pointScale = 0.5 + 0.5 * animationProgress;
+                            pointOpacity = animationProgress;
+                            shadowBlur = animationProgress * 8;
+                        } 
+                        // 曲线绘制动画中的点出现效果
+                        else if (animationType === 'curve') {
+                            const pointProgress = (index + 1) / chartPoints.length;
+                            if (pointProgress > curveProgress) {
+                                pointOpacity = 0;
+                            } else {
+                                pointOpacity = curveProgress;
+                            }
+                        }
+                        // 悬停放大效果
+                        else if (hoveredIndex === index) {
+                            pointScale = 1.3;
+                            shadowBlur = 15;
+                            strokeColor = '#4a6cf7';
+                        }
+                        
+                        ctx.save();
+                        ctx.globalAlpha = pointOpacity;
+                        
+                        // 绘制点的阴影
+                        ctx.shadowColor = 'rgba(102, 126, 234, 0.5)';
+                        ctx.shadowBlur = shadowBlur;
+                        ctx.beginPath();
+                        ctx.arc(point.x, point.y, 8 * pointScale, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(102, 126, 234, 0.2)';
+                        ctx.fill();
+                        ctx.shadowBlur = 0; // 重置阴影
+                        
+                        // 绘制点的外圈
+                        ctx.beginPath();
+                        ctx.arc(point.x, point.y, 7 * pointScale, 0, Math.PI * 2);
+                        ctx.fillStyle = '#fff';
+                        ctx.strokeStyle = strokeColor;
+                        ctx.lineWidth = 3;
+                        ctx.fill();
+                        ctx.stroke();
+                        
+                        // 绘制点的内圈
+                        ctx.beginPath();
+                        ctx.arc(point.x, point.y, 3 * pointScale, 0, Math.PI * 2);
+                        ctx.fillStyle = strokeColor;
+                        ctx.fill();
+                        
+                        ctx.restore();
+                    });
+                    
+                    // 绘制点击动画效果
+                    if (currentClickPoint) {
+                        // 扩散圆环效果
+                        const outerRadius = 8 + currentClickProgress * 20;
+                        const innerRadius = 5 + currentClickProgress * 10;
+                        
+                        ctx.globalCompositeOperation = 'overlay';
+                        
+                        // 外层圆环
+                        ctx.beginPath();
+                        ctx.arc(currentClickPoint.x, currentClickPoint.y, outerRadius, 0, Math.PI * 2);
+                        ctx.strokeStyle = currentClickColor + Math.floor((1 - currentClickProgress) * 150).toString(16).padStart(2, '0');
+                        ctx.lineWidth = 3;
+                        ctx.stroke();
+                        
+                        // 内层圆环
+                        ctx.beginPath();
+                        ctx.arc(currentClickPoint.x, currentClickPoint.y, innerRadius, 0, Math.PI * 2);
+                        ctx.strokeStyle = currentClickColor + Math.floor((1 - currentClickProgress) * 100).toString(16).padStart(2, '0');
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                        
+                        ctx.globalCompositeOperation = 'source-over';
+                        
+                        // 中心点闪烁效果
+                        ctx.beginPath();
+                        ctx.arc(currentClickPoint.x, currentClickPoint.y, 4 + currentClickProgress * 2, 0, Math.PI * 2);
+                        ctx.fillStyle = currentClickColor;
+                        ctx.globalAlpha = 0.8;
+                        ctx.fill();
+                        ctx.globalAlpha = 1;
+                    }
+            }
+            
+            // 添加鼠标移动事件，显示 tooltip 和高亮数据点 - 支持预测点
+            let hoveredIndex = -1;
+            
+            canvas.onmousemove = function(e) {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                let found = false;
+                let currentIndex = -1;
+                let isPredictionPoint = false;
+                
+                // 从canvas获取最新的点数据
+                const currentAllPoints = canvas.allPoints || [];
+                const currentChartPointsLength = canvas.chartPointsLength || 0;
+                
+                // 检查是否悬停在数据点或预测点上
+                for (let i = 0; i < currentAllPoints.length; i++) {
+                    const point = currentAllPoints[i];
+                    const distance = Math.sqrt(Math.pow(x - point.x, 2) + Math.pow(y - point.y, 2));
+                    if (distance <= 15) { // 增大点击区域
+                        currentIndex = i;
+                        isPredictionPoint = i >= currentChartPointsLength;
+                        found = true;
+                        break;
+                    }
+                }
+                
+                if (found) {
+                    const point = currentAllPoints[currentIndex];
+                    tooltip.textContent = `${isPredictionPoint ? '预测' : '记录'}: ${point.date}: ${point.weight} Kg`;
+                    
+                    // 计算tooltip位置，确保不超出视口
+                    let left = e.clientX + 15;
+                    let top = e.clientY - 40;
+                    
+                    // 先移除内联样式，确保使用CSS类的默认样式
+                    tooltip.style.visibility = '';
+                    tooltip.style.opacity = '';
+                    
+                    // 使用getComputedStyle获取tooltip的基本尺寸（基于CSS类定义）
+                    const computedStyle = window.getComputedStyle(tooltip);
+                    const tooltipWidth = parseInt(computedStyle.width);
+                    const tooltipHeight = parseInt(computedStyle.height);
+                    
+                    // 确保tooltip右侧不超出视口
+                    if (left + tooltipWidth > window.innerWidth) {
+                        left = e.clientX - tooltipWidth - 15;
+                    }
+                    
+                    // 确保tooltip左侧不超出视口
+                    if (left < 0) {
+                        left = e.clientX + 15;
+                    }
+                    
+                    // 确保tooltip底部不超出视口
+                    if (top + tooltipHeight > window.innerHeight) {
+                        top = e.clientY - tooltipHeight - 10;
+                    }
+                    
+                    // 确保tooltip顶部不超出视口
+                    if (top < 0) {
+                        top = e.clientY + 10;
+                    }
+                    
+                    // 设置最终位置
+                    tooltip.style.left = left + 'px';
+                    tooltip.style.top = top + 'px';
+                    
+                    // 显示tooltip
+                    tooltip.classList.add('visible');
+                    
+                    // 改变鼠标样式
+                    canvas.style.cursor = 'pointer';
+                    
+                    // 如果悬停的点发生变化，重新绘制图表以高亮该点
+                    if (hoveredIndex !== currentIndex) {
+                        hoveredIndex = currentIndex;
+                        drawChart();
+                    }
+                } else {
+                    // 移除visible类，确保tooltip消失
+                    tooltip.classList.remove('visible');
+                    // 重置内联样式
+                    tooltip.style.visibility = '';
+                    tooltip.style.opacity = '';
+                    canvas.style.cursor = 'crosshair';
+                    
+                    // 如果之前有悬停的点，重新绘制图表
+                    if (hoveredIndex !== -1) {
+                        hoveredIndex = -1;
+                        drawChart();
+                    }
+                }
+            };
+            
+            canvas.onmouseleave = function() {
+                // 移除visible类，确保tooltip消失
+                tooltip.classList.remove('visible');
+                // 重置内联样式
+                tooltip.style.visibility = '';
+                tooltip.style.opacity = '';
+                canvas.style.cursor = 'crosshair';
+                if (hoveredIndex !== -1) {
+                    hoveredIndex = -1;
+                    drawChart();
+                }
+            };
+            
+            // 确保鼠标移出canvas区域时也能正确移除tooltip
+            canvas.onmouseout = function() {
+                tooltip.classList.remove('visible');
+                tooltip.style.visibility = '';
+                tooltip.style.opacity = '';
+                canvas.style.cursor = 'crosshair';
+                if (hoveredIndex !== -1) {
+                    hoveredIndex = -1;
+                    drawChart();
+                }
+            };
+            
+            // 添加鼠标滚轮缩放事件
+            return chartPoints;
+        }
+
+        // 更新数据表
+        function updateTable() {
+            const data = getWeightData();
+            const tbody = document.querySelector('#weightTable tbody');
+            
+            // 清空表格
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td colspan="3" style="text-align: center; color: #999;">暂无记录</td>`;
+                tbody.appendChild(row);
+                return;
+            }
+            
+            // 按日期倒序排列，最新的记录在前面
+            data.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            // 添加数据行
+            data.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.date}</td>
+                    <td>${item.weight} Kg</td>
+                    <td>
+                        <button onclick="deleteRecord(${index})" style="
+                            background: #ff6b6b;
+                            color: white;
+                            border: none;
+                            padding: 6px 12px;
+                            border-radius: 4px;
+                            cursor: pointer;
+                            font-size: 12px;
+                        ">删除</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // 删除记录
+        function deleteRecord(index) {
+            const data = getWeightData();
+            // 按日期排序后删除
+            data.sort((a, b) => new Date(b.date) - new Date(a.date));
+            data.splice(index, 1);
+            saveWeightData(data);
+            drawChart();
+            updateTable();
+        }
+
+        // 处理表单提交
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            const date = document.getElementById('date').value;
+            const weight = document.getElementById('weight').value;
+            
+            const data = getWeightData();
+            
+            // 检查是否已存在该日期的数据
+            const existingIndex = data.findIndex(item => item.date === date);
+            
+            if (existingIndex !== -1) {
+                // 更新现有数据
+                data[existingIndex].weight = weight;
+            } else {
+                // 添加新数据
+                data.push({ date, weight });
+            }
+            
+            saveWeightData(data);
+            drawChart();
+            updateTable();
+            
+            // 获取并显示AI建议
+            const aiRecommendation = await getAiRecommendation();
+            displayAiRecommendation(aiRecommendation);
+            
+            // 如果当前显示预测，更新AI预测
+            if (showPrediction) {
+                await updateAIPredictions();
+            }
+            
+            // 重置表单
+            e.target.reset();
+            setDefaultDate();
+            
+            // 显示成功提示
+            const btn = e.target.querySelector('.btn');
+            const originalText = btn.textContent;
+            btn.textContent = '添加成功！';
+            btn.style.background = 'linear-gradient(135deg, #48bb78 0%, #38a169 100%)';
+            
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+            }, 1500);
+        }
+
+        // 更新数据表 - 确保体重显示两位小数
+        function updateTable() {
+            const data = getWeightData();
+            const tbody = document.querySelector('#weightTable tbody');
+            
+            // 清空表格
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td colspan="4" style="text-align: center; color: #999;">暂无记录</td>`;
+                tbody.appendChild(row);
+                return;
+            }
+            
+            // 按日期倒序排列，最新的记录在前面
+            data.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            // 将数据分成两列
+            const midIndex = Math.ceil(data.length / 2);
+            const leftColumnData = data.slice(0, midIndex);
+            const rightColumnData = data.slice(midIndex);
+            
+            // 创建两列布局
+            for (let i = 0; i < Math.max(leftColumnData.length, rightColumnData.length); i++) {
+                const row = document.createElement('tr');
+                
+                // 左列数据
+                const leftItem = leftColumnData[i];
+                let leftContent = '';
+                if (leftItem) {
+                    leftContent = `
+                        <td style="width: 25%; border-right: 1px solid #f0f0f0; padding: 12px 8px;">${leftItem.date}</td>
+                        <td style="width: 25%; position: relative; padding: 12px 8px; display: flex; justify-content: space-between; align-items: center; white-space: nowrap;">
+                            <span>${parseFloat(leftItem.weight).toFixed(2)} Kg</span>
+                            <div class="weight-delete-btn" style="
+                                width: 24px;
+                                height: 24px;
+                                background: #ff6b6b;
+                                color: white;
+                                border: none;
+                                border-radius: 50%;
+                                font-size: 14px;
+                                font-weight: bold;
+                                cursor: pointer;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                opacity: 0;
+                                transform: translateX(10px);
+                                transition: all 0.3s ease;
+                                margin-left: 8px;
+                            ">×</div>
+                        </td>
+                    `;
+                } else {
+                    leftContent = `
+                        <td style="width: 25%; border-right: 1px solid #f0f0f0; padding: 12px 8px;"></td>
+                        <td style="width: 25%; padding: 12px 8px;"></td>
+                    `;
+                }
+                
+                // 右列数据
+                const rightItem = rightColumnData[i];
+                let rightContent = '';
+                if (rightItem) {
+                    rightContent = `
+                        <td style="width: 25%; border-right: 1px solid #f0f0f0; padding: 12px 8px;">${rightItem.date}</td>
+                        <td style="width: 25%; position: relative; padding: 12px 8px; display: flex; justify-content: space-between; align-items: center; white-space: nowrap;">
+                            <span>${parseFloat(rightItem.weight).toFixed(2)} Kg</span>
+                            <div class="weight-delete-btn" style="
+                                width: 24px;
+                                height: 24px;
+                                background: #ff6b6b;
+                                color: white;
+                                border: none;
+                                border-radius: 50%;
+                                font-size: 14px;
+                                font-weight: bold;
+                                cursor: pointer;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                opacity: 0;
+                                transform: translateX(10px);
+                                transition: all 0.3s ease;
+                                margin-left: 10px;
+                            ">×</div>
+                        </td>
+                    `;
+                } else {
+                    rightContent = `
+                        <td style="width: 25%; border-right: 1px solid #f0f0f0; padding: 12px 8px;"></td>
+                        <td style="width: 25%; padding: 12px 8px;"></td>
+                    `;
+                }
+                
+                row.innerHTML = leftContent + rightContent;
+                
+                // 添加事件监听
+                if (leftItem) {
+                    const leftDeleteBtn = row.querySelectorAll('.weight-delete-btn')[0];
+                    const leftTd = row.querySelectorAll('td')[1];
+                    
+                    leftTd.addEventListener('mouseenter', () => {
+                        leftDeleteBtn.style.opacity = '1';
+                        leftDeleteBtn.style.transform = 'translateX(0)';
+                    });
+                    
+                    leftTd.addEventListener('mouseleave', () => {
+                        leftDeleteBtn.style.opacity = '0';
+                        leftDeleteBtn.style.transform = 'translateX(10px)';
+                    });
+                    
+                    leftDeleteBtn.addEventListener('click', () => {
+                        deleteRecord(i);
+                    });
+                }
+                
+                if (rightItem) {
+                    const rightDeleteBtn = row.querySelectorAll('.weight-delete-btn')[1];
+                    const rightTd = row.querySelectorAll('td')[3];
+                    
+                    rightTd.addEventListener('mouseenter', () => {
+                        rightDeleteBtn.style.opacity = '1';
+                        rightDeleteBtn.style.transform = 'translateX(0)';
+                    });
+                    
+                    rightTd.addEventListener('mouseleave', () => {
+                        rightDeleteBtn.style.opacity = '0';
+                        rightDeleteBtn.style.transform = 'translateX(10px)';
+                    });
+                    
+                    rightDeleteBtn.addEventListener('click', () => {
+                        deleteRecord(midIndex + i);
+                    });
+                }
+                
+                tbody.appendChild(row);
+            }
+        }
+
+        // PDF导出功能
+        function exportToPDF() {
+            // 显示自定义对话框
+            const dialog = document.getElementById('nameDialog');
+            const userNameInput = document.getElementById('userNameInput');
+            
+            // 清空之前的输入
+            userNameInput.value = '';
+            
+            // 显示对话框
+            dialog.style.display = 'flex';
+            
+            // 设置焦点到输入框
+            userNameInput.focus();
+        }
+        
+        // 实际执行PDF导出的函数
+        function performPDFExport(userName) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4'
+            });
+            
+            // 1. 导出图表，缩小比例以确保表格完整显示
+            const chartCanvas = document.getElementById('weightChart');
+            const chartImgData = chartCanvas.toDataURL('image/png');
+            
+            // 获取图表原始宽高比
+            const canvasWidth = chartCanvas.width;
+            const canvasHeight = chartCanvas.height;
+            const aspectRatio = canvasWidth / canvasHeight;
+            
+            // 缩小图表尺寸，为表格留出更多空间
+            const maxChartWidth = 150; // 减小图表宽度
+            const chartWidth = maxChartWidth;
+            const chartHeight = chartWidth / aspectRatio;
+            const xPos = (210 - chartWidth) / 2; // 居中
+            const yPos = 20;
+            
+            // 添加图表
+            doc.addImage(chartImgData, 'PNG', xPos, yPos, chartWidth, chartHeight);
+            
+            // 2. 添加表格
+            const data = getWeightData();
+            data.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            // 表格配置
+            const tableStartY = yPos + chartHeight + 15; // 减小间距
+            const rowHeight = 7; // 减小行高
+            
+            // 表格标题
+            doc.setFontSize(14);
+            doc.setTextColor(74, 108, 247);
+            doc.text('Weight Records', 105, tableStartY, { align: 'center' });
+            
+            // 绘制表格
+            doc.setFontSize(10);
+            doc.setTextColor(0, 0, 0);
+            
+            // 表头
+            let currentY = tableStartY + 10;
+            doc.setFont('helvetica', 'bold');
+            doc.text('Date', 50, currentY);
+            doc.text('Weight (Kg)', 150, currentY);
+            
+            currentY += rowHeight;
+            
+            // 表格内容，确保所有数据都能显示
+            doc.setFont('helvetica', 'normal');
+            data.forEach(item => {
+                doc.text(item.date, 50, currentY);
+                doc.text(parseFloat(item.weight).toFixed(2) + ' Kg', 150, currentY);
+                currentY += rowHeight;
+            });
+            
+            // 保存PDF，文件名包含用户名称和日期
+            const currentDate = new Date().toISOString().split('T')[0];
+            const sanitizedUserName = userName.trim() || 'user'; // 如果用户未输入名称，使用默认值
+            doc.save('weight_report_' + sanitizedUserName + '_' + currentDate + '.pdf');
+        }
+
+        // 初始化页面
+        function init() {
+            setDefaultDate();
+            drawChart();
+            updateTable();
+            
+            const form = document.getElementById('weightForm');
+            form.addEventListener('submit', handleFormSubmit);
+            
+            // 添加PDF导出事件监听
+            document.getElementById('exportPdf').addEventListener('click', exportToPDF);
+            
+            // 添加数据导出事件监听
+            document.getElementById('exportData').addEventListener('click', exportData);
+            
+            // 添加数据导入事件监听
+            const importInput = document.getElementById('importData');
+            importInput.addEventListener('change', importData);
+            
+            // 添加预测按钮点击事件
+            document.getElementById('togglePrediction').addEventListener('click', function() {
+                showPrediction = !showPrediction;
+                
+                // 立即重新绘制图表，无论开启还是关闭预测
+                drawChart();
+                
+                if (showPrediction) {
+                    // 只在开启预测时，在后台更新预测（如果数据有变化）
+                    updateAIPredictions();
+                }
+                
+                // 更新按钮样式（仅通过颜色变化表示状态）
+                this.classList.toggle('active');
+            });
+            
+            // 添加5日均线按钮点击事件
+            document.getElementById('toggleMA5').addEventListener('click', function() {
+                showMA5 = !showMA5;
+                drawChart();
+                // 更新按钮样式（仅通过颜色变化表示状态）
+                this.classList.toggle('active');
+            });
+            
+            // 监听窗口大小变化，重新绘制图表
+            window.addEventListener('resize', drawChart);
+            
+            // 添加自定义对话框事件监听
+            const dialog = document.getElementById('nameDialog');
+            const cancelBtn = document.getElementById('cancelExport');
+            const confirmBtn = document.getElementById('confirmExport');
+            const userNameInput = document.getElementById('userNameInput');
+            
+            // 取消按钮事件
+            cancelBtn.addEventListener('click', function() {
+                dialog.style.display = 'none';
+            });
+            
+            // 确认按钮事件
+            confirmBtn.addEventListener('click', function() {
+                const userName = userNameInput.value;
+                dialog.style.display = 'none';
+                performPDFExport(userName);
+            });
+            
+            // 按Enter键确认
+            userNameInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    const userName = userNameInput.value;
+                    dialog.style.display = 'none';
+                    performPDFExport(userName);
+                }
+            });
+            
+            // 添加数据点详情对话框事件监听
+            const pointDialog = document.getElementById('pointDetailDialog');
+            const closePointDialogBtn = document.getElementById('closePointDialog');
+            
+            // 关闭按钮事件
+            closePointDialogBtn.addEventListener('click', function() {
+                pointDialog.style.display = 'none';
+            });
+            
+            // 键盘事件支持
+            document.addEventListener('keydown', function(e) {
+                // 如果对话框显示，允许按Enter或Escape键关闭
+                if (pointDialog.style.display === 'flex') {
+                    if (e.key === 'Enter' || e.key === 'Escape') {
+                        pointDialog.style.display = 'none';
+                    }
+                }
+            });
+        }
+
+        // 导出数据功能
+        function exportData() {
+            const weightData = getWeightData();
+            const exportData = {
+                weightData: weightData,
+                chatSessions: chatSessions,
+                chatHistory: chatHistory
+            };
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'weight_data.json';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        // 导入数据功能
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const importedData = JSON.parse(event.target.result);
+                    let weightDataToImport = [];
+                    let chatSessionsToImport = {};
+                    let chatHistoryToImport = [];
+                    
+                    // 检查数据格式（兼容旧格式和新格式）
+                    if (Array.isArray(importedData)) {
+                        // 旧格式：只有体重数据
+                        weightDataToImport = importedData;
+                    } else if (importedData.weightData && Array.isArray(importedData.weightData)) {
+                        // 新格式：包含体重数据和聊天记录
+                        weightDataToImport = importedData.weightData;
+                        chatSessionsToImport = importedData.chatSessions || {};
+                        chatHistoryToImport = importedData.chatHistory || [];
+                    } else {
+                        throw new Error('Invalid data format');
+                    }
+                    
+                    // 验证体重数据格式
+                    weightDataToImport.forEach(item => {
+                        if (typeof item.date !== 'string' || typeof item.weight !== 'string' && typeof item.weight !== 'number') {
+                            throw new Error('Invalid weight data format');
+                        }
+                    });
+                    
+                    // 合并体重数据
+                    const currentData = getWeightData();
+                    const mergedData = [...currentData];
+                    const existingDates = new Set(currentData.map(item => item.date));
+                    
+                    // 合并数据，避免重复日期
+                    weightDataToImport.forEach(item => {
+                        if (!existingDates.has(item.date)) {
+                            mergedData.push(item);
+                            existingDates.add(item.date);
+                        }
+                    });
+                    
+                    // 保存体重数据
+                    saveWeightData(mergedData);
+                    drawChart();
+                    updateTable();
+                    
+                    // 导入聊天记录（如果有）
+                    if (Object.keys(chatSessionsToImport).length > 0 && chatHistoryToImport.length > 0) {
+                        // 合并聊天记录
+                        const existingChatIds = new Set(Object.keys(chatSessions));
+                        
+                        // 添加新的聊天会话
+                        Object.keys(chatSessionsToImport).forEach(chatId => {
+                            if (!existingChatIds.has(chatId)) {
+                                chatSessions[chatId] = chatSessionsToImport[chatId];
+                            }
+                        });
+                        
+                        // 合并聊天历史，避免重复
+                        chatHistoryToImport.forEach(chatId => {
+                            if (!chatHistory.includes(chatId) && chatSessions[chatId]) {
+                                chatHistory.push(chatId);
+                            }
+                        });
+                        
+                        // 保存聊天记录到localStorage
+                        saveChatSessions();
+                        
+                        // 重新渲染聊天历史
+                        renderChatHistory();
+                    }
+                    
+                    // 重置文件输入
+                    e.target.value = '';
+                    alert('数据导入成功！');
+                } catch (error) {
+                    alert('导入失败: ' + error.message);
+                    e.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+        
+        // AI对话功能
+        let aiChatVisible = false;
+        
+        // 聊天会话管理
+        let currentChatId = "chat_" + Date.now();
+        let chatSessions = {};
+        let chatHistory = [];
+        
+        // OpenRouter API配置 - 初始值
+        let OPENROUTER_API_KEY = "";
+        let OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
+        let AI_MODEL = "deepseek/deepseek-chat-v3-0324";
+        
+        // AI生成高级参数
+        let AI_TEMPERATURE = 0.7;
+        let AI_TOP_P = 1.0;
+        let AI_TOP_K = 50;
+        
+        // AI请求控制器 - 用于取消请求
+        let aiRequestController = null;
+        
+        // 从localStorage加载API配置
+        function loadApiConfig() {
+            const savedConfig = localStorage.getItem('aiApiConfig');
+            if (savedConfig) {
+                const config = JSON.parse(savedConfig);
+                OPENROUTER_API_KEY = config.apiKey || OPENROUTER_API_KEY;
+                OPENROUTER_API_URL = config.apiUrl || OPENROUTER_API_URL;
+                AI_MODEL = config.model || AI_MODEL;
+                AI_TEMPERATURE = config.temperature || AI_TEMPERATURE;
+                AI_TOP_P = config.topP || AI_TOP_P;
+                AI_TOP_K = config.topK || AI_TOP_K;
+            }
+        }
+        
+        // 保存API配置到localStorage
+        function saveApiConfig() {
+            const config = {
+                apiKey: OPENROUTER_API_KEY,
+                apiUrl: OPENROUTER_API_URL,
+                model: AI_MODEL,
+                temperature: AI_TEMPERATURE,
+                topP: AI_TOP_P,
+                topK: AI_TOP_K
+            };
+            localStorage.setItem('aiApiConfig', JSON.stringify(config));
+        }
+        
+        // 初始化加载配置
+        loadApiConfig();
+        
+        // 初始化聊天会话
+        function initChatSessions() {
+            // 从localStorage加载聊天会话
+            const savedSessions = localStorage.getItem('aiChatSessions');
+            const savedHistory = localStorage.getItem('aiChatHistory');
+            
+            if (savedSessions) {
+                chatSessions = JSON.parse(savedSessions);
+            }
+            
+            if (savedHistory) {
+                chatHistory = JSON.parse(savedHistory);
+            } else {
+                // 创建初始聊天会话
+                createNewChat();
+            }
+            
+            renderChatHistory();
+        }
+        
+        // 创建新对话
+        function createNewChat() {
+            const chatId = "chat_" + Date.now();
+            currentChatId = chatId;
+            
+            // 创建新的聊天会话
+            chatSessions[chatId] = {
+                id: chatId,
+                title: "新对话",
+                messages: [
+                    {
+                        role: "assistant",
+                        content: "你好！我是你的体重助手AI。有什么我可以帮助你的吗？",
+                        timestamp: Date.now()
+                    }
+                ],
+                createdAt: Date.now(),
+                updatedAt: Date.now()
+            };
+            
+            // 添加到历史记录
+            chatHistory.unshift(chatId);
+            
+            // 保存到localStorage
+            saveChatSessions();
+            
+            // 渲染新对话
+            renderChat();
+            renderChatHistory();
+        }
+        
+        // 保存聊天会话到localStorage
+        function saveChatSessions() {
+            localStorage.setItem('aiChatSessions', JSON.stringify(chatSessions));
+            localStorage.setItem('aiChatHistory', JSON.stringify(chatHistory));
+        }
+        
+        // 渲染当前聊天
+        function renderChat() {
+            const chatMessages = document.getElementById('chatMessages');
+            const chat = chatSessions[currentChatId];
+            
+            // 添加淡出动画
+            chatMessages.style.opacity = '0';
+            chatMessages.style.transform = 'translateY(20px)';
+            chatMessages.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+            
+            // 延迟清空和重新渲染，等待淡出动画完成
+            setTimeout(() => {
+                // 清空现有消息
+                chatMessages.innerHTML = '';
+                
+                // 渲染所有消息
+                chat.messages.forEach(message => {
+                    if (message.role === 'assistant') {
+                        showAiMessage(message.content, false);
+                    } else if (message.role === 'user') {
+                        showUserMessage(message.content, false);
+                    }
+                });
+                
+                // 添加淡入动画
+                chatMessages.style.opacity = '1';
+                chatMessages.style.transform = 'translateY(0)';
+            }, 300);
+        }
+        
+        // 渲染聊天历史
+        function renderChatHistory(searchKeyword = '') {
+            const chatHistoryList = document.getElementById('chatHistoryList');
+            
+            // 清空现有历史记录
+            chatHistoryList.innerHTML = '';
+            
+            // 过滤聊天记录
+            const filteredChatHistory = chatHistory.filter(chatId => {
+                const chat = chatSessions[chatId];
+                if (!chat) return false;
+                
+                // 如果没有搜索关键字，显示所有记录
+                if (!searchKeyword) return true;
+                
+                // 检查聊天标题和消息是否包含搜索关键字
+                const titleMatch = chat.title.toLowerCase().includes(searchKeyword.toLowerCase());
+                const messageMatch = chat.messages.some(msg => 
+                    msg.content.toLowerCase().includes(searchKeyword.toLowerCase())
+                );
+                
+                return titleMatch || messageMatch;
+            });
+            
+            // 渲染每个聊天记录
+            filteredChatHistory.forEach(chatId => {
+                const chat = chatSessions[chatId];
+                if (!chat) return;
+                
+                const chatItem = document.createElement('div');
+                
+                // 为当前选中的聊天记录添加明显的视觉效果
+                const isSelected = currentChatId === chatId;
+                
+                chatItem.style.cssText = `
+                    display: flex;
+                    gap: 12px;
+                    align-items: center;
+                    padding: 14px 16px;
+                    margin-bottom: 8px;
+                    background: ${isSelected ? '#4a6cf7' : '#ffffff'};
+                    border-radius: 12px;
+                    cursor: pointer;
+                    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                    border: 1px solid ${isSelected ? '#3a5bdb' : 'transparent'};
+                    position: relative;
+                    box-shadow: ${isSelected ? '0 6px 20px rgba(74, 108, 247, 0.4)' : '0 2px 10px rgba(0, 0, 0, 0.05)'};
+                    transform: ${isSelected ? 'translateX(4px)' : 'translateX(0)'};
+                    z-index: ${isSelected ? '100' : '1'};
+                    opacity: ${isSelected ? '1' : '0.9'};
+                `;
+                
+                // 添加左侧选中指示器
+                if (isSelected) {
+                    const indicator = document.createElement('div');
+                    indicator.style.cssText = `
+                        position: absolute;
+                        left: -8px;
+                        top: 50%;
+                        transform: translateY(-50%);
+                        width: 6px;
+                        height: 30px;
+                        background: linear-gradient(180deg, #3a5bdb, #667eea);
+                        border-radius: 3px;
+                        box-shadow: 0 3px 12px rgba(74, 108, 247, 0.6);
+                    `;
+                    chatItem.appendChild(indicator);
+                }
+                
+                // 获取预览文本，根据是否有搜索关键词调整逻辑
+                let previewText = '';
+                if (searchKeyword) {
+                    // 搜索时，显示包含关键词的句子片段
+                    const searchRegex = new RegExp(`(${searchKeyword})`, 'gi');
+                    const matchingMessage = chat.messages.find(msg => 
+                        msg.content.toLowerCase().includes(searchKeyword.toLowerCase())
+                    );
+                    
+                    if (matchingMessage) {
+                        // 找到包含关键词的句子
+                        const sentences = matchingMessage.content.split(/[。！？\n]/).filter(s => s.trim());
+                        const matchingSentence = sentences.find(s => 
+                            s.toLowerCase().includes(searchKeyword.toLowerCase())
+                        );
+                        
+                        if (matchingSentence) {
+                            // 高亮关键词
+                            let highlightedSentence = matchingSentence.replace(searchRegex, '<span style="color: #4a6cf7; font-weight: bold;">$1</span>');
+                            // 限制长度
+                            if (highlightedSentence.length > 60) {
+                                // 找到关键词位置，截取前后内容
+                                const keywordIndex = matchingSentence.toLowerCase().indexOf(searchKeyword.toLowerCase());
+                                const start = Math.max(0, keywordIndex - 20);
+                                const end = Math.min(matchingSentence.length, keywordIndex + searchKeyword.length + 20);
+                                const truncatedSentence = matchingSentence.substring(start, end);
+                                const truncatedHighlighted = truncatedSentence.replace(searchRegex, '<span style="color: #4a6cf7; font-weight: bold;">$1</span>');
+                                previewText = (start > 0 ? '...' : '') + truncatedHighlighted + (end < matchingSentence.length ? '...' : '');
+                            } else {
+                                previewText = highlightedSentence;
+                            }
+                        } else {
+                            // 如果没有完整句子匹配，使用原始逻辑
+                            previewText = matchingMessage.content.substring(0, 30) + (matchingMessage.content.length > 30 ? '...' : '');
+                            previewText = previewText.replace(searchRegex, '<span style="color: #4a6cf7; font-weight: bold;">$1</span>');
+                        }
+                    }
+                } else {
+                    // 没有搜索关键词时，使用原始逻辑
+                    const lastUserMessage = chat.messages.reverse().find(msg => msg.role === 'user');
+                    chat.messages.reverse();
+                    previewText = lastUserMessage ? lastUserMessage.content.substring(0, 30) + (lastUserMessage.content.length > 30 ? '...' : '') : '';
+                }
+                
+                chatItem.innerHTML = `
+                    <div style="flex: 1; overflow: hidden; min-width: 0;">
+                        <div style="font-size: 14px; font-weight: 600; color: ${isSelected ? 'white' : '#333'}; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${chat.title}</div>
+                        <div style="font-size: 12px; color: ${isSelected ? 'rgba(255, 255, 255, 0.85)' : '#666'}; line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${previewText}</div>
+                    </div>
+                    <div class="chat-delete-btn" style="
+                        width: 24px;
+                        height: 24px;
+                        background: rgba(255, 107, 107, 0.9);
+                        color: white;
+                        border: none;
+                        border-radius: 50%;
+                        font-size: 14px;
+                        font-weight: bold;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        opacity: 0;
+                        transform: translateX(10px);
+                        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                        flex-shrink: 0;
+                        margin-left: 4px;
+                        margin-top: 6px;
+                        box-shadow: 0 2px 8px rgba(255, 107, 107, 0.3);
+                    ">×</div>
+                `;
+                
+                // 鼠标悬停显示删除按钮
+                chatItem.addEventListener('mouseenter', () => {
+                    const deleteBtn = chatItem.querySelector('.chat-delete-btn');
+                    deleteBtn.style.opacity = '1';
+                    deleteBtn.style.transform = 'translateX(0)';
+                });
+                
+                chatItem.addEventListener('mouseleave', () => {
+                    const deleteBtn = chatItem.querySelector('.chat-delete-btn');
+                    deleteBtn.style.opacity = '0';
+                    deleteBtn.style.transform = 'translateX(10px)';
+                });
+                
+                // 点击切换聊天
+                chatItem.addEventListener('click', (e) => {
+                    // 如果点击的是删除按钮，不执行切换操作
+                    if (e.target.classList.contains('chat-delete-btn')) {
+                        return;
+                    }
+                    e.stopPropagation(); // 阻止事件冒泡，防止触发全局点击事件监听器
+                    currentChatId = chatId;
+                    // 先重新渲染聊天历史列表，确保视觉效果立即改变
+                    renderChatHistory(document.getElementById('chatSearchInput')?.value || '');
+                    // 然后渲染聊天内容
+                    renderChat();
+                });
+                
+                // 删除聊天记录
+                const deleteBtn = chatItem.querySelector('.chat-delete-btn');
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation(); // 阻止事件冒泡
+                    deleteChat(chatId);
+                });
+                
+                chatHistoryList.appendChild(chatItem);
+            });
+        }
+        
+        // 删除聊天记录
+        function deleteChat(chatId) {
+            // 从会话列表中删除
+            delete chatSessions[chatId];
+            
+            // 从历史记录中删除
+            const index = chatHistory.indexOf(chatId);
+            if (index > -1) {
+                chatHistory.splice(index, 1);
+            }
+            
+            // 如果删除的是当前聊天，创建新聊天
+            if (currentChatId === chatId) {
+                createNewChat();
+            }
+            
+            // 保存到localStorage
+            saveChatSessions();
+            
+            // 重新渲染历史记录
+            renderChatHistory();
+        }
+        
+        // Markdown解析函数，优化AI回答的显示效果
+        function parseMarkdown(message) {
+            if (!message) return '';
+            
+            // 1. 先处理特殊情况：移除不完整的文本
+            message = message.replace(/人 \+口.*$/s, '');
+            
+            // 2. 转义HTML标签，防止XSS攻击
+            let html = message
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+            
+            // 3. 处理加粗：**text** -> <strong>text</strong>
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            
+            // 4. 处理标题：### text -> <h3>text</h3>，同时处理中文的###
+            html = html.replace(/^###\s+(.*?)$/gm, '<h3 class="ai-title">$1</h3>');
+            html = html.replace(/^##\s+(.*?)$/gm, '<h2 class="ai-title">$1</h2>');
+            html = html.replace(/^#\s+(.*?)$/gm, '<h1 class="ai-title">$1</h1>');
+            
+            // 5. 处理列表项：
+            // 处理带✅的列表
+            html = html.replace(/(?:^|\n)✅\s+(.*?)(?=\n(?!✅\s+)|$)/g, '<li class="ai-checklist-item">$1</li>');
+            // 处理带-的列表
+            html = html.replace(/(?:^|\n)-\s+(.*?)(?=\n(?!-\s+)|$)/g, '<li>$1</li>');
+            // 处理带🔴的列表
+            html = html.replace(/(?:^|\n)🔴\s+(.*?)(?=\n(?!🔴\s+)|$)/g, '<li>$1</li>');
+            // 包裹ul标签
+            html = html.replace(/(<li[^>]*>.*?<\/li>)+/s, '<ul>$&</ul>');
+            
+            // 6. 处理换行：\n -> <br>
+            html = html.replace(/\n/g, '<br>');
+            
+            // 7. 处理特殊符号：→ -> →，保持原样
+            // 这里不需要额外处理，因为HTML转义后会正确显示
+            
+            // 8. 处理分割线：--- -> <hr>
+            html = html.replace(/^---$/gm, '<hr>');
+            
+            return html;
+        }
+        
+        // 显示AI消息
+        function showAiMessage(message, addToHistory = true) {
+            const chatMessages = document.getElementById('chatMessages');
+            
+            // 解析Markdown格式
+            const parsedMessage = parseMarkdown(message);
+            
+            const messageElement = document.createElement('div');
+            messageElement.style.cssText = `
+                display: flex;
+                gap: 10px;
+                align-items: flex-start;
+            `;
+            
+            messageElement.innerHTML = `
+                <style>
+                    /* AI消息样式 */
+                    .ai-title {
+                        color: #4a6cf7;
+                        font-size: 18px;
+                        font-weight: 600;
+                        margin: 12px 0 8px 0;
+                        padding: 0;
+                    }
+                    
+                    .ai-checklist-item {
+                        list-style-type: none;
+                        padding-left: 20px;
+                        position: relative;
+                    }
+                    
+                    .ai-checklist-item:before {
+                        content: '✅';
+                        position: absolute;
+                        left: 0;
+                        top: 0;
+                    }
+                    
+                    ul {
+                        margin: 8px 0;
+                        padding-left: 20px;
+                    }
+                    
+                    li {
+                        margin: 6px 0;
+                    }
+                    
+                    h1.ai-title {
+                        font-size: 22px;
+                    }
+                    
+                    h2.ai-title {
+                        font-size: 20px;
+                    }
+                    
+                    h3.ai-title {
+                        font-size: 18px;
+                    }
+                </style>
+                <div style="
+                    background: white;
+                    padding: 14px 18px;
+                    border-radius: 18px;
+                    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+                    max-width: 80%;
+                    line-height: 1.7;
+                    color: #333;
+                    font-size: 15px;
+                ">
+                    ${parsedMessage}
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageElement);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // 添加到会话历史
+            if (addToHistory) {
+                const chat = chatSessions[currentChatId];
+                chat.messages.push({
+                    role: 'assistant',
+                    content: message,
+                    timestamp: Date.now()
+                });
+                chat.updatedAt = Date.now();
+                saveChatSessions();
+            }
+        }
+        
+        // 显示用户消息
+        function showUserMessage(message, addToHistory = true) {
+            const chatMessages = document.getElementById('chatMessages');
+            
+            const messageElement = document.createElement('div');
+            messageElement.style.cssText = `
+                display: flex;
+                gap: 10px;
+                align-items: flex-start;
+                justify-content: flex-end;
+            `;
+            
+            messageElement.innerHTML = `
+                <button class="copy-to-input-btn" style="
+                    background: #888888;
+                    color: white;
+                    border: none;
+                    border-radius: 50%;
+                    width: 24px;
+                    height: 24px;
+                    font-size: 12px;
+                    cursor: pointer;
+                    opacity: 0;
+                    transition: opacity 0.3s ease, transform 0.2s ease, background 0.2s ease;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    margin-top: 14px;
+                ">↻</button>
+                <div style="
+                    background: linear-gradient(135deg, #4a6cf7 0%, #667eea 100%);
+                    padding: 14px 18px;
+                    border-radius: 18px;
+                    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+                    max-width: 80%;
+                    line-height: 1.5;
+                    color: white;
+                ">
+                    ${message}
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageElement);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // 添加复制到输入框按钮的事件监听
+            const copyBtn = messageElement.querySelector('.copy-to-input-btn');
+            if (copyBtn) {
+                // 鼠标悬停显示按钮
+                messageElement.addEventListener('mouseenter', () => {
+                    copyBtn.style.opacity = '1';
+                });
+                
+                messageElement.addEventListener('mouseleave', () => {
+                    copyBtn.style.opacity = '0';
+                });
+                
+                // 点击按钮复制到输入框
+                copyBtn.addEventListener('click', () => {
+                    const aiChatInput = document.getElementById('aiChatInput');
+                    if (aiChatInput) {
+                        aiChatInput.value = message;
+                        aiChatInput.focus();
+                        
+                        // 添加点击动画效果
+                        copyBtn.style.transform = 'scale(0.8)';
+                        copyBtn.style.background = '#666666';
+                        setTimeout(() => {
+                            copyBtn.style.transform = 'scale(1)';
+                            copyBtn.style.background = '#888888';
+                        }, 150);
+                    }
+                });
+            }
+            
+            // 添加到会话历史
+            if (addToHistory) {
+                const chat = chatSessions[currentChatId];
+                chat.messages.push({
+                    role: 'user',
+                    content: message,
+                    timestamp: Date.now()
+                });
+                chat.updatedAt = Date.now();
+                
+                // 如果是第一条用户消息，设置聊天标题
+                if (chat.messages.length === 2) {
+                    chat.title = message.substring(0, 20) + (message.length > 20 ? '...' : '');
+                }
+                
+                saveChatSessions();
+                renderChatHistory();
+            }
+        }
+        
+        // 发送消息到AI
+        async function sendMessageToAi(message) {
+            try {
+                // 显示用户消息
+                showUserMessage(message);
+                
+                // 显示加载状态 - AI消息框形式
+                const chatMessages = document.getElementById('chatMessages');
+                const loadingElement = document.createElement('div');
+                loadingElement.id = 'aiLoading';
+                loadingElement.style.cssText = `
+                    display: flex;
+                    gap: 10px;
+                    align-items: flex-start;
+                `;
+                
+                loadingElement.innerHTML = `
+                    <div style="
+                        background: white;
+                        padding: 14px 18px;
+                        border-radius: 18px;
+                        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+                        max-width: 80%;
+                        line-height: 1.7;
+                        color: #333;
+                        font-size: 15px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    ">
+                        <span style="display: inline-block; width: 24px; height: 24px; border: 3px solid #f0f0f0; border-top-color: #4a6cf7; border-radius: 50%; animation: spin 1s linear infinite;"></span>
+                    </div>
+                `;
+                
+                chatMessages.appendChild(loadingElement);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                
+                // 准备体重数据上下文
+                const weightData = getWeightData();
+                const weightDataContext = weightData.length > 0 ? 
+                    `当前体重数据：${JSON.stringify(weightData.sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 10))}` : 
+                    `暂无体重数据`;
+                
+                // 构建系统提示
+                const systemPrompt = `你是一个专业的体重管理助手，根据用户提供的体重数据和问题，给出专业、友好的建议。
+
+${weightDataContext}
+
+请基于上述数据回答用户的问题，保持回答简洁明了，专注于体重管理相关的内容。`;
+                
+                // 获取当前会话的消息历史
+                const chat = chatSessions[currentChatId];
+                
+                // 构建API请求消息列表
+                const apiMessages = [
+                    { role: 'system', content: systemPrompt }
+                ];
+                
+                // 添加会话历史中的消息（最近10条）
+                const recentMessages = chat.messages.slice(-10);
+                apiMessages.push(...recentMessages.map(msg => ({
+                    role: msg.role,
+                    content: msg.content
+                })));
+                
+                // 创建AbortController用于取消请求
+                aiRequestController = new AbortController();
+                const signal = aiRequestController.signal;
+                
+                // 调用OpenRouter API - 使用可取消的请求
+                const response = await fetch(OPENROUTER_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+                        'Content-Type': 'application/json',
+                        'X-Title': 'Weight Assistant'
+                    },
+                    body: JSON.stringify({
+                        model: AI_MODEL,
+                        messages: apiMessages,
+                        temperature: AI_TEMPERATURE,
+                        top_p: AI_TOP_P,
+                        top_k: AI_TOP_K
+                    }),
+                    signal: signal // 添加信号用于取消请求
+                });
+                
+                // 请求成功，清除控制器
+                aiRequestController = null;
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    const aiResponse = result.choices[0].message.content;
+                    // 先显示AI消息，然后移除加载状态
+                    showAiMessage(aiResponse);
+                    document.getElementById('aiLoading').remove();
+                } else {
+                    const errorData = await response.json();
+                    // 先显示错误消息，然后移除加载状态
+                    showAiMessage(`抱歉，我暂时无法回答你的问题。错误信息：${errorData.error.message || '未知错误'}`);
+                    document.getElementById('aiLoading').remove();
+                }
+            } catch (error) {
+                // 请求被取消时的处理
+                if (error.name === 'AbortError') {
+                    // 先显示终止消息，然后移除加载状态
+                    showAiMessage('AI生成已终止。');
+                    if (document.getElementById('aiLoading')) {
+                        document.getElementById('aiLoading').remove();
+                    }
+                } else {
+                    // 先显示错误消息，然后移除加载状态
+                    showAiMessage(`抱歉，发生了网络错误：${error.message}`);
+                    if (document.getElementById('aiLoading')) {
+                        document.getElementById('aiLoading').remove();
+                    }
+                }
+                // 清除控制器
+                aiRequestController = null;
+            }
+        }
+        
+        // 获取AI建议
+        async function getAiRecommendation() {
+            try {
+                // 准备体重数据上下文
+                const weightData = getWeightData();
+                const sortedData = weightData.sort((a, b) => new Date(b.date) - new Date(a.date));
+                const latestData = sortedData.slice(0, 10); // 最新10条记录
+                
+                const weightDataContext = latestData.length > 0 ? 
+                    `当前体重数据（最新${latestData.length}条，按日期倒序）：${JSON.stringify(latestData)}` : 
+                    `暂无体重数据`;
+                
+                // 构建系统提示
+                const systemPrompt = `你是一个专业的体重管理助手，根据用户提供的体重数据，给出简短、友好且鼓舞人心的建议。
+
+${weightDataContext}
+
+请基于上述数据提供：
+1. 对当前体重趋势的简短分析（如果有足够数据）
+2. 一条具体、可行的建议
+3. 一句鼓舞人心的话
+
+要求：
+- 整体内容不超过150字
+- 语气友好、积极
+- 专注于体重管理相关内容
+- 使用中文回答`;
+                
+                // 调用OpenRouter API
+                const response = await fetch(OPENROUTER_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+                        'Content-Type': 'application/json',
+                        'X-Title': 'Weight Assistant'
+                    },
+                    body: JSON.stringify({
+                        model: AI_MODEL,
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: '请基于我的体重数据给出建议' }
+                        ],
+                        temperature: 0.7
+                    })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    return result.choices[0].message.content;
+                } else {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error.message || '未知错误');
+                }
+            } catch (error) {
+                console.error('获取AI建议失败:', error);
+                return '抱歉，暂时无法获取建议。请稍后再试。';
+            }
+        }
+        
+        // 显示AI建议
+        function displayAiRecommendation(recommendation) {
+            const recommendationElement = document.getElementById('aiRecommendation');
+            const textElement = document.getElementById('aiRecommendationText');
+            
+            // 显示建议
+            textElement.textContent = recommendation;
+            
+            // 添加淡入动画效果
+            recommendationElement.style.opacity = '0';
+            recommendationElement.style.transform = 'translateY(10px)';
+            
+            setTimeout(() => {
+                recommendationElement.style.transition = 'all 0.5s ease';
+                recommendationElement.style.opacity = '1';
+                recommendationElement.style.transform = 'translateY(0)';
+            }, 100);
+        }
+        
+        // 切换AI聊天对话框显示/隐藏
+        function toggleAiChat() {
+            const aiChatDialog = document.getElementById('aiChatDialog');
+            const toggleBtn = document.getElementById('toggleAiChat');
+            
+            aiChatVisible = !aiChatVisible;
+            
+            if (aiChatVisible) {
+                aiChatDialog.style.display = 'flex';
+                // 使用setTimeout确保display属性生效后再执行动画
+                setTimeout(() => {
+                    aiChatDialog.style.opacity = '1';
+                    aiChatDialog.style.transform = 'scale(1) translateY(0)';
+                }, 10);
+                // 改变按钮图标为关闭图标
+                toggleBtn.innerHTML = '×';
+                toggleBtn.style.background = 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)';
+                toggleBtn.style.transform = 'rotate(360deg)';
+            } else {
+                // 先执行淡出动画
+                aiChatDialog.style.opacity = '0';
+                aiChatDialog.style.transform = 'scale(0.95) translateY(20px)';
+                // 动画结束后隐藏元素
+                setTimeout(() => {
+                    aiChatDialog.style.display = 'none';
+                }, 300);
+                // 恢复按钮图标为聊天图标
+                toggleBtn.innerHTML = '💬';
+                toggleBtn.style.background = 'linear-gradient(135deg, #4a6cf7 0%, #667eea 100%)';
+                toggleBtn.style.transform = 'rotate(0deg)';
+            }
+        }
+        
+        // 最小化AI聊天对话框
+        // 初始化AI聊天功能
+        function initAiChat() {
+            const toggleBtn = document.getElementById('toggleAiChat');
+            const closeBtn = document.getElementById('closeAiChat');
+            const aiChatForm = document.getElementById('aiChatForm');
+            const aiSettingsBtn = document.getElementById('aiSettingsBtn');
+            const aiFullscreenBtn = document.getElementById('aiFullscreenBtn');
+            const aiChatDialog = document.getElementById('aiChatDialog');
+            const aiSettingsDialog = document.getElementById('aiSettingsDialog');
+            const closeAiSettings = document.getElementById('closeAiSettings');
+            const saveAiSettings = document.getElementById('saveAiSettings');
+            const copyApiKeyBtn = document.getElementById('copyApiKey');
+            const apiKeyInput = document.getElementById('apiKeyInput');
+            const modelInput = document.getElementById('modelInput');
+            const apiUrlInput = document.getElementById('apiUrlInput');
+            const newChatBtn = document.getElementById('newChatBtn');
+            
+            // 初始化API设置输入框
+            function initApiSettingsInputs() {
+                if (apiKeyInput && modelInput && apiUrlInput) {
+                    apiKeyInput.value = OPENROUTER_API_KEY;
+                    modelInput.value = AI_MODEL;
+                    apiUrlInput.value = OPENROUTER_API_URL;
+                }
+                
+                // 初始化高级参数输入框
+                const temperatureInput = document.getElementById('temperatureInput');
+                const temperatureValue = document.getElementById('temperatureValue');
+                const topPInput = document.getElementById('topPInput');
+                const topPValue = document.getElementById('topPValue');
+                const topKInput = document.getElementById('topKInput');
+                const topKValue = document.getElementById('topKValue');
+                
+                if (temperatureInput && temperatureValue) {
+                    temperatureInput.value = AI_TEMPERATURE;
+                    temperatureValue.textContent = AI_TEMPERATURE;
+                }
+                
+                if (topPInput && topPValue) {
+                    topPInput.value = AI_TOP_P;
+                    topPValue.textContent = AI_TOP_P;
+                }
+                
+                if (topKInput && topKValue) {
+                    topKInput.value = AI_TOP_K;
+                    topKValue.textContent = AI_TOP_K;
+                }
+                
+                // 添加滑块变化事件监听
+                if (temperatureInput && temperatureValue) {
+                    temperatureInput.addEventListener('input', (e) => {
+                        temperatureValue.textContent = e.target.value;
+                    });
+                }
+                
+                if (topPInput && topPValue) {
+                    topPInput.addEventListener('input', (e) => {
+                        topPValue.textContent = e.target.value;
+                    });
+                }
+                
+                if (topKInput && topKValue) {
+                    topKInput.addEventListener('input', (e) => {
+                        topKValue.textContent = e.target.value;
+                    });
+                }
+            }
+            
+            // 初始化输入框
+            initApiSettingsInputs();
+            
+            // 初始化聊天会话
+            initChatSessions();
+            
+            // 切换按钮事件
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', toggleAiChat);
+            }
+            
+            // 关闭按钮事件
+            if (closeBtn) {
+                closeBtn.addEventListener('click', toggleAiChat);
+            }
+            
+            // 点击界面外关闭AI聊天
+            document.addEventListener('click', (e) => {
+                const aiChatDialog = document.getElementById('aiChatDialog');
+                const toggleBtn = document.getElementById('toggleAiChat');
+                
+                // 检查点击目标是否在AI聊天界面或切换按钮之外
+                if (aiChatVisible && aiChatDialog && toggleBtn) {
+                    if (!aiChatDialog.contains(e.target) && e.target !== toggleBtn) {
+                        toggleAiChat();
+                    }
+                }
+            });
+            
+            // 新对话按钮事件
+            if (newChatBtn) {
+                newChatBtn.addEventListener('click', createNewChat);
+            }
+            
+            // 搜索框事件监听
+            const chatSearchInput = document.getElementById('chatSearchInput');
+            if (chatSearchInput) {
+                chatSearchInput.addEventListener('input', (e) => {
+                    renderChatHistory(e.target.value);
+                });
+            }
+            
+            // 为历史聊天面板添加事件冒泡阻止，防止点击面板内元素关闭聊天
+            const chatHistoryPanel = document.getElementById('chatHistoryPanel');
+            if (chatHistoryPanel) {
+                chatHistoryPanel.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                });
+            }
+            
+            // 为当前聊天面板添加事件冒泡阻止
+            const currentChatPanel = document.getElementById('currentChatPanel');
+            if (currentChatPanel) {
+                currentChatPanel.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                });
+            }
+            
+            // 表单提交事件
+            if (aiChatForm) {
+                const submitBtn = aiChatForm.querySelector('button[type="submit"]');
+                
+                aiChatForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    
+                    const aiChatInput = document.getElementById('aiChatInput');
+                    if (aiChatInput) {
+                        const message = aiChatInput.value.trim();
+                        
+                        if (message) {
+                            // 切换到终止按钮
+                            if (submitBtn) {
+                                submitBtn.innerHTML = '◼';
+                                submitBtn.style.background = 'linear-gradient(135deg, #4a6cf7 0%, #667eea 100%)';
+                                submitBtn.style.borderRadius = '50%';
+                                submitBtn.style.width = '48px';
+                                submitBtn.style.height = '48px';
+                                submitBtn.style.padding = '0';
+                                submitBtn.style.display = 'flex';
+                                submitBtn.style.alignItems = 'center';
+                                submitBtn.style.justifyContent = 'center';
+                                submitBtn.style.fontSize = '20px';
+                                submitBtn.style.color = 'white';
+                            }
+                            
+                            aiChatInput.value = '';
+                            await sendMessageToAi(message, submitBtn);
+                            
+                            // 恢复发送按钮
+                            if (submitBtn) {
+                                submitBtn.innerHTML = '↑';
+                                submitBtn.style.background = 'linear-gradient(135deg, #4a6cf7 0%, #667eea 100%)';
+                                submitBtn.style.borderRadius = '50%';
+                                submitBtn.style.width = '48px';
+                                submitBtn.style.height = '48px';
+                                submitBtn.style.padding = '0';
+                                submitBtn.style.display = 'flex';
+                                submitBtn.style.alignItems = 'center';
+                                submitBtn.style.justifyContent = 'center';
+                                submitBtn.style.fontSize = '24px';
+                            }
+                        }
+                    }
+                });
+                
+                // 终止按钮点击事件
+                if (submitBtn) {
+                    submitBtn.addEventListener('click', (e) => {
+                        if (submitBtn.innerHTML.includes('◼')) {
+                            e.preventDefault();
+                            // 取消AI请求
+                            if (aiRequestController) {
+                                aiRequestController.abort();
+                                aiRequestController = null;
+                                // 恢复发送按钮
+                                submitBtn.innerHTML = '↑';
+                                submitBtn.style.background = 'linear-gradient(135deg, #4a6cf7 0%, #667eea 100%)';
+                                submitBtn.style.borderRadius = '50%';
+                                submitBtn.style.width = '48px';
+                                submitBtn.style.height = '48px';
+                                submitBtn.style.padding = '0';
+                                submitBtn.style.display = 'flex';
+                                submitBtn.style.alignItems = 'center';
+                                submitBtn.style.justifyContent = 'center';
+                                submitBtn.style.fontSize = '24px';
+                                // 移除加载状态
+                                const loadingElement = document.getElementById('aiLoading');
+                                if (loadingElement) {
+                                    loadingElement.remove();
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+            
+            // 保存API设置
+            if (saveAiSettings && apiKeyInput && modelInput && apiUrlInput && aiSettingsDialog) {
+                saveAiSettings.addEventListener('click', () => {
+                    // 更新全局变量
+                    OPENROUTER_API_KEY = apiKeyInput.value.trim();
+                    AI_MODEL = modelInput.value.trim();
+                    OPENROUTER_API_URL = apiUrlInput.value.trim();
+                    
+                    // 更新高级参数
+                    const temperatureInput = document.getElementById('temperatureInput');
+                    const topPInput = document.getElementById('topPInput');
+                    const topKInput = document.getElementById('topKInput');
+                    
+                    if (temperatureInput) {
+                        AI_TEMPERATURE = parseFloat(temperatureInput.value);
+                    }
+                    if (topPInput) {
+                        AI_TOP_P = parseFloat(topPInput.value);
+                    }
+                    if (topKInput) {
+                        AI_TOP_K = parseInt(topKInput.value);
+                    }
+                    
+                    // 保存到localStorage
+                    saveApiConfig();
+                    
+                    // 关闭对话框
+                    aiSettingsDialog.style.display = 'none';
+                });
+            }
+            
+            // 关闭设置对话框
+            if (closeAiSettings && aiSettingsDialog) {
+                closeAiSettings.addEventListener('click', () => {
+                    aiSettingsDialog.style.display = 'none';
+                });
+            }
+            
+            // 点击对话框外部关闭
+            if (aiSettingsDialog) {
+                aiSettingsDialog.addEventListener('click', (e) => {
+                    if (e.target === aiSettingsDialog) {
+                        aiSettingsDialog.style.display = 'none';
+                    }
+                });
+            }
+            
+            // 确保对话框默认隐藏
+            if (aiSettingsDialog) {
+                aiSettingsDialog.style.display = 'none';
+            }
+            
+            // 打开设置对话框时重新初始化输入框并显示对话框
+            if (aiSettingsBtn && aiSettingsDialog) {
+                aiSettingsBtn.addEventListener('click', () => {
+                    initApiSettingsInputs();
+                    aiSettingsDialog.style.display = 'flex';
+                });
+            }
+            
+            // 复制API Key
+            if (copyApiKeyBtn) {
+                copyApiKeyBtn.addEventListener('click', () => {
+                    // 使用实际的API Key值，而不是模板变量
+                    navigator.clipboard.writeText(OPENROUTER_API_KEY).then(() => {
+                        // 显示复制成功提示
+                        const originalText = copyApiKeyBtn.textContent;
+                        copyApiKeyBtn.textContent = '已复制!';
+                        copyApiKeyBtn.style.background = '#48bb78';
+                        
+                        setTimeout(() => {
+                            copyApiKeyBtn.textContent = originalText;
+                            copyApiKeyBtn.style.background = '#4a6cf7';
+                        }, 1500);
+                    }).catch(err => {
+                        console.error('复制失败:', err);
+                    });
+                });
+            }
+            
+            // 初始化API Key输入框的值
+            if (apiKeyInput) {
+                apiKeyInput.value = OPENROUTER_API_KEY;
+            }
+            
+            // 全屏按钮事件
+            if (aiFullscreenBtn && aiChatDialog) {
+                aiFullscreenBtn.addEventListener('click', () => {
+                    // 切换全屏状态
+                    const isFullscreen = aiChatDialog.style.height === '100vh' && aiChatDialog.style.width === '100vw';
+                    
+                    if (isFullscreen) {
+                        // 退出全屏 - 优化动画效果
+                        aiChatDialog.style.transition = 'all 0.7s cubic-bezier(0.4, 0, 0.2, 1)';
+                        // 添加一个轻微的缩放效果，使动画更有层次感
+                        aiChatDialog.style.transform = 'scale(0.98)';
+                        // 先改变位置，再改变尺寸，使用setTimeout实现序列动画
+                        aiChatDialog.style.bottom = '20px';
+                        aiChatDialog.style.right = '90px';
+                        
+                        setTimeout(() => {
+                            aiChatDialog.style.width = '90%';
+                            aiChatDialog.style.maxWidth = '1200px';
+                            aiChatDialog.style.height = '80vh';
+                            aiChatDialog.style.maxHeight = '800px';
+                            aiChatDialog.style.transform = 'scale(1)';
+                        }, 100);
+                        
+                        aiFullscreenBtn.innerHTML = '⛶';
+                    } else {
+                        // 进入全屏
+                        aiChatDialog.style.transition = 'all 0.5s cubic-bezier(0.25, 1, 0.5, 1)';
+                        aiChatDialog.style.transform = 'scale(1)';
+                        aiChatDialog.style.width = '100vw';
+                        aiChatDialog.style.maxWidth = 'none';
+                        aiChatDialog.style.height = '100vh';
+                        aiChatDialog.style.maxHeight = 'none';
+                        aiChatDialog.style.bottom = '0';
+                        aiChatDialog.style.right = '0';
+                        aiFullscreenBtn.innerHTML = '⛶';
+                    }
+                });
+            }
+            
+            // 添加旋转动画样式
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes spin {
+                    0% { transform: rotate(0deg); }
+                    100% { transform: rotate(360deg); }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+        
+        // 页面加载完成后初始化
+        window.addEventListener('DOMContentLoaded', async () => {
+            init();
+            initAiChat();
+            
+            // 预先获取AI预测，这样用户第一次点击预测按钮时就能立即看到结果
+            await updateAIPredictions();
+        });
+    </script>
+</body>
+</html>
